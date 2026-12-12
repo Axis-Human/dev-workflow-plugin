@@ -67,9 +67,13 @@ require("fs").writeFileSync(file, JSON.stringify({
 ' "$out/run-info.json" "$version" "$commit" "$(claude --version)" "$started" "$status" "$(node -p 'JSON.stringify(process.argv.slice(1))' -- "$@")"
 
 # Exit 0 means every case passed and 1 that some scored below the threshold, but eval also exits 1
-# when it fails before running anything, so a run only counts once aggregate-result.json exists.
+# when it fails before running anything, so a run only counts once aggregate-result.json exists,
+# and only when no single run ended on an error (for example the usage limit), which scores 0 unjudged.
 # Anything else (interrupted, errored) stays in evals/results/ and never becomes a baseline.
-if [ -n "$baseline" ] && { [ "$status" = 0 ] || [ "$status" = 1 ]; } && [ -s "$out/aggregate-result.json" ]; then
+errored_runs() {
+  node -e 'let n=0; for (const c of require(process.argv[1]).cases) for (const a of Object.values(c.arms)) for (const r of a) if (r.error) n++; console.log(n)' "$out/aggregate-result.json" 2>/dev/null || echo unknown
+}
+if [ -n "$baseline" ] && { [ "$status" = 0 ] || [ "$status" = 1 ]; } && [ -s "$out/aggregate-result.json" ] && [ "$(errored_runs)" = 0 ]; then
   mkdir -p "$(dirname "$baseline")"
   mv "$out" "$baseline"
   out="$baseline"
