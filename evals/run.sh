@@ -19,16 +19,20 @@ for arg in "$@"; do
   case "$arg" in --case|--case=*|--tag|--tag=*|--runs|--runs=*) partial=true ;; esac
 done
 
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+baseline=""
 if $partial; then
-  out="$root/evals/results/pilot-v$version-$(date -u +%Y%m%dT%H%M%SZ)"
+  out="$root/evals/results/pilot-v$version-$stamp"
 else
-  out="$root/evals/baselines/v$version"
+  baseline="$root/evals/baselines/v$version"
+  # Write into the ignored results folder first; only a finished run becomes the baseline.
+  out="$root/evals/results/run-v$version-$stamp"
   if [ "$dirty" != "0" ]; then
     echo "The checkout has uncommitted changes: commit them first, so the baseline matches a commit." >&2
     exit 1
   fi
-  if [ -e "$out" ]; then
-    echo "A baseline for v$version already exists at $out. Bump the plugin version, or delete that folder to replace it." >&2
+  if [ -e "$baseline" ]; then
+    echo "A baseline for v$version already exists at $baseline. Bump the plugin version, or delete that folder to replace it." >&2
     exit 1
   fi
 fi
@@ -46,7 +50,6 @@ claude plugin eval "$root" \
   --report "$out/report.html" \
   "$@" || status=$?
 
-# Exit 1 only means a case scored below the threshold; the result is still valid.
 node -e '
 const [file, ...v] = process.argv.slice(1);
 const [plugin_version, commit, claude_version, started, exit_code, args] = v;
@@ -57,6 +60,14 @@ require("fs").writeFileSync(file, JSON.stringify({
   extra_args: JSON.parse(args),
 }, null, 2) + "\n");
 ' "$out/run-info.json" "$version" "$commit" "$(claude --version)" "$started" "$status" "$(node -p 'JSON.stringify(process.argv.slice(1))' -- "$@")"
+
+# Exit 0 means every case passed and 1 that some scored below the threshold: both are complete results.
+# Anything else (interrupted, errored) stays in evals/results/ and never becomes a baseline.
+if [ -n "$baseline" ] && { [ "$status" = 0 ] || [ "$status" = 1 ]; }; then
+  mkdir -p "$(dirname "$baseline")"
+  mv "$out" "$baseline"
+  out="$baseline"
+fi
 
 echo "Result stored in $out"
 exit "$status"
