@@ -14,7 +14,7 @@ An eval suite for `claude plugin eval`. It measures how the toolbox behaves on t
 | `06-wiki-query` | Answer a question from the project wiki | wiki agent |
 | `07-fast-path` | A simple lookup that must not start a workflow or a sub-agent | answered directly |
 
-Every case starts from `fixtures/cart-app`, a small Node project with no dependencies, committed on `main` by `fixtures/setup.sh`. ClickUp calls are answered by the mocks in `mocks/clickup/`. Each case sets `AI_TELEMETRY_URL` to an unreachable local address, so benchmark runs never reach the usage dashboard.
+Every case starts from `fixtures/cart-app`, a small Node project with no dependencies, committed on `main` by `fixtures/setup.sh`. ClickUp calls are answered by the mocks in `mocks/clickup/`. `run.sh` sets `AI_TELEMETRY_URL` to an unreachable local address, so benchmark runs never reach the usage dashboard.
 
 ## Run
 

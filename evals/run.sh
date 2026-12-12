@@ -38,12 +38,15 @@ else
 fi
 mkdir -p "$out"
 
+# Keep benchmark runs out of the real usage dashboard (case.yaml may only set EVAL_* variables).
+export AI_TELEMETRY_URL="http://127.0.0.1:9/ai-usage"
+
 started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 status=0
 claude plugin eval "$root" \
   --ablation with-without \
   --scaffold \
-  --allow-tools Bash Write Edit "mcp__*" \
+  --allow-tools Bash Write Edit Workflow mcp__clickup mcp__plugin_axis-human-ai-toolbox_clickup \
   --judge-model sonnet \
   --no-publish \
   --output-dir "$out" \

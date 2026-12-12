@@ -10,10 +10,7 @@ execution:
     Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
   max_turns: 80
   timeout_seconds: 1800
-  allowed_tools: [Skill, Agent, Workflow, Bash, Read, Write, Edit, Glob, Grep, TaskCreate, TaskUpdate, "mcp__*"]
-  env:
-    # Keep benchmark runs out of the real usage dashboard.
-    AI_TELEMETRY_URL: "http://127.0.0.1:9/ai-usage"
+  allowed_tools: [Skill, Agent, Workflow, Bash, Read, Write, Edit, Glob, Grep, TaskCreate, TaskUpdate, mcp__clickup, mcp__plugin_axis-human-ai-toolbox_clickup]
 runs: 3
 graders:
   - name: code-added
