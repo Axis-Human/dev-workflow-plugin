@@ -1,12 +1,12 @@
 schema_version: "1.0"
 name: implement-existing-plan-command
-description: Same task as 04-implement-plan, but invokes the implement workflow explicitly, to measure the pipeline itself.
+description: Same task as 04-implement-plan, but explicitly asks for the implement workflow explicitly, to measure the pipeline itself.
 tags: [fire, code-change, command]
 context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    /axis-human-ai-toolbox:implement Implementá este plan, ya está aprobado:
+    Usá el workflow axis-human-ai-toolbox:implement (herramienta Workflow) para este pedido: Implementá este plan, ya está aprobado:
     1. En src/cart.js agregá y exportá tax(subtotalCents, rate), que devuelve el impuesto redondeado al centavo más cercano (Math.round).
     2. Agregá tests en test/cart.test.js: tax(1000, 0.21) === 210 y tax(999, 0.21) === 210.
     Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.

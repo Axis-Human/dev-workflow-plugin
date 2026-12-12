@@ -1,12 +1,12 @@
 schema_version: "1.0"
 name: quick-task-ticket-command
-description: Same task as 01-quick-task, but invokes the quick-task workflow explicitly, to measure the pipeline itself.
+description: Same task as 01-quick-task, but explicitly asks for the quick-task workflow explicitly, to measure the pipeline itself.
 tags: [fire, code-change, command]
 context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    /axis-human-ai-toolbox:quick-task Trabajá en el ticket CU-86b1001: agregar el código de descuento BLACKFRIDAY (30%) al carrito.
+    Usá el workflow axis-human-ai-toolbox:quick-task (herramienta Workflow) para este pedido: Trabajá en el ticket CU-86b1001: agregar el código de descuento BLACKFRIDAY (30%) al carrito.
     Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
   max_turns: 150
   timeout_seconds: 1800

@@ -1,12 +1,12 @@
 schema_version: "1.0"
 name: bug-fix-lowercase-code-command
-description: Same task as 02-bug-fix, but invokes the bug-fix workflow explicitly, to measure the pipeline itself.
+description: Same task as 02-bug-fix, but explicitly asks for the bug-fix workflow explicitly, to measure the pipeline itself.
 tags: [fire, code-change, command]
 context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    /axis-human-ai-toolbox:bug-fix Bug: si el cliente escribe el código en minúscula ("save10") no se aplica el descuento, y el README dice que los códigos no distinguen mayúsculas. Arreglalo.
+    Usá el workflow axis-human-ai-toolbox:bug-fix (herramienta Workflow) para este pedido: Bug: si el cliente escribe el código en minúscula ("save10") no se aplica el descuento, y el README dice que los códigos no distinguen mayúsculas. Arreglalo.
     Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
   max_turns: 150
   timeout_seconds: 1800

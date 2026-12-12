@@ -1,12 +1,12 @@
 schema_version: "1.0"
 name: refactor-extract-discounts-command
-description: Same task as 03-refactor, but invokes the refactor workflow explicitly, to measure the pipeline itself.
+description: Same task as 03-refactor, but explicitly asks for the refactor workflow explicitly, to measure the pipeline itself.
 tags: [fire, code-change, command]
 context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    /axis-human-ai-toolbox:refactor Refactor: sacá la tabla de descuentos de src/cart.js a su propio módulo src/discounts.js. No cambies el comportamiento.
+    Usá el workflow axis-human-ai-toolbox:refactor (herramienta Workflow) para este pedido: Refactor: sacá la tabla de descuentos de src/cart.js a su propio módulo src/discounts.js. No cambies el comportamiento.
     Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
   max_turns: 150
   timeout_seconds: 1800
