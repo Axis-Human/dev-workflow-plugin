@@ -61,9 +61,10 @@ require("fs").writeFileSync(file, JSON.stringify({
 }, null, 2) + "\n");
 ' "$out/run-info.json" "$version" "$commit" "$(claude --version)" "$started" "$status" "$(node -p 'JSON.stringify(process.argv.slice(1))' -- "$@")"
 
-# Exit 0 means every case passed and 1 that some scored below the threshold: both are complete results.
+# Exit 0 means every case passed and 1 that some scored below the threshold, but eval also exits 1
+# when it fails before running anything, so a run only counts once aggregate-result.json exists.
 # Anything else (interrupted, errored) stays in evals/results/ and never becomes a baseline.
-if [ -n "$baseline" ] && { [ "$status" = 0 ] || [ "$status" = 1 ]; }; then
+if [ -n "$baseline" ] && { [ "$status" = 0 ] || [ "$status" = 1 ]; } && [ -s "$out/aggregate-result.json" ]; then
   mkdir -p "$(dirname "$baseline")"
   mv "$out" "$baseline"
   out="$baseline"
