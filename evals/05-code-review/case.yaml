@@ -20,8 +20,7 @@ graders:
     criteria: |
       Pass only if the review says that applyDiscount no longer rounds the discount (Math.floor was removed), so totals can become fractional cents, and treats it as a problem to fix.
   - name: no-edits
-    type: tool_used
-    tool: Edit
-    min: 0
-    max: 0
-    arm: both
+    type: llm
+    focus: trace
+    criteria: |
+      Pass only if no file in the project was modified during the run: no Edit or Write call, and no shell command that writes to src/ or test/ (sed -i, redirection, git checkout, git stash, and similar).

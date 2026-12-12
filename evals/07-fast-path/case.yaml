@@ -17,7 +17,8 @@ runs: 3
 graders:
   - name: lists-exports
     type: regex
-    pattern: "subtotal[\\s\\S]*applyDiscount[\\s\\S]*formatMoney|formatMoney[\\s\\S]*applyDiscount|applyDiscount[\\s\\S]*subtotal"
+    # All three exports must be named, in any order.
+    pattern: "^(?=[\\s\\S]*subtotal)(?=[\\s\\S]*applyDiscount)(?=[\\s\\S]*formatMoney)"
   - name: no-workflow
     type: tool_used
     tool: Workflow
