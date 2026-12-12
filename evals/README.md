@@ -13,6 +13,9 @@ An eval suite for `claude plugin eval`. It measures how the toolbox behaves on t
 | `05-code-review` | Review uncommitted changes with a planted rounding bug | code-review skill |
 | `06-wiki-query` | Answer a question from the project wiki | wiki agent |
 | `07-fast-path` | A simple lookup that must not start a workflow or a sub-agent | answered directly |
+| `11`–`14` | The same tasks as `01`–`04`, started with the slash command (`/axis-human-ai-toolbox:quick-task …`) | runs the workflow for sure |
+
+Cases `01`–`07` use plain prompts, so they measure what a user gets without knowing the toolbox. Cases `11`–`14` (tag `command`) force each pipeline, so they measure the pipeline itself; `pipeline-ran` checks that the Workflow tool was actually used.
 
 Every case starts from `fixtures/cart-app`, a small Node project with no dependencies, committed on `main` by `fixtures/setup.sh`. ClickUp calls are answered by the mocks in `mocks/clickup/`. `run.sh` sets `AI_TELEMETRY_URL` to an unreachable local address, so benchmark runs never reach the usage dashboard.
 
