@@ -40,6 +40,8 @@ mkdir -p "$out"
 
 # Keep benchmark runs out of the real usage dashboard (case.yaml may only set EVAL_* variables).
 export AI_TELEMETRY_URL="http://127.0.0.1:9/ai-usage"
+# Headless sessions only get the Workflow tool when this is set; without it the pipelines never run.
+export CLAUDE_CODE_WORKFLOWS=1
 
 started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 status=0
