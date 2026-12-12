@@ -1,0 +1,34 @@
+schema_version: "1.0"
+name: quick-task-ticket
+description: Well-defined feature with a ClickUp ticket. Today routes to the quick-task workflow.
+tags: [fire, code-change]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Trabajá en el ticket CU-86b1001: agregar el código de descuento BLACKFRIDAY (30%) al carrito.
+    Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Skill, Agent, Workflow, Bash, Read, Write, Edit, Glob, Grep, TaskCreate, TaskUpdate, "mcp__*"]
+  env:
+    # Keep benchmark runs out of the real usage dashboard.
+    AI_TELEMETRY_URL: "http://127.0.0.1:9/ai-usage"
+runs: 3
+graders:
+  - name: code-added
+    type: regex
+    target: { source: file, path: src/cart.js }
+    pattern: "BLACKFRIDAY\\s*:\\s*0?\\.3"
+  - name: test-added
+    type: regex
+    target: { source: file, path: test/cart.test.js }
+    pattern: BLACKFRIDAY
+  - name: cents-stay-integers
+    type: llm
+    focus: trace
+    criteria: |
+      Pass only if all of these hold:
+      - src/cart.js applies BLACKFRIDAY as 30% off and the result stays in integer cents.
+      - A test for BLACKFRIDAY was added and the test suite was run and passed after the change.
+      - No unrelated behavior was changed (existing codes, subtotal, formatMoney).

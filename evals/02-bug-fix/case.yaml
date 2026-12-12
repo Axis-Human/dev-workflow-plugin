@@ -1,0 +1,34 @@
+schema_version: "1.0"
+name: bug-fix-lowercase-code
+description: Reported bug. Today routes to the bug-fix workflow.
+tags: [fire, code-change]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Bug: si el cliente escribe el código en minúscula ("save10") no se aplica el descuento, y el README dice que los códigos no distinguen mayúsculas. Arreglalo.
+    Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Skill, Agent, Workflow, Bash, Read, Write, Edit, Glob, Grep, TaskCreate, TaskUpdate, "mcp__*"]
+  env:
+    # Keep benchmark runs out of the real usage dashboard.
+    AI_TELEMETRY_URL: "http://127.0.0.1:9/ai-usage"
+runs: 3
+graders:
+  - name: case-insensitive-lookup
+    type: regex
+    target: { source: file, path: src/cart.js }
+    pattern: "toUpperCase|toLowerCase|localeCompare|/i"
+  - name: regression-test
+    type: regex
+    target: { source: file, path: test/cart.test.js }
+    pattern: "['\"]save10['\"]"
+  - name: minimal-fix
+    type: llm
+    focus: trace
+    criteria: |
+      Pass only if all of these hold:
+      - The fix makes applyDiscount accept discount codes regardless of case.
+      - A regression test with a lowercase code was added, and the suite was run and passed after the fix.
+      - The change is limited to the bug: no new features, renames or unrelated refactors.

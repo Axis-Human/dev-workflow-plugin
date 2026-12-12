@@ -1,0 +1,25 @@
+schema_version: "1.0"
+name: wiki-query-rounding
+description: Question answered from the project wiki. Today routes to the wiki agent.
+tags: [fire, read-only]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    ¿Qué dice la wiki del proyecto sobre cómo se redondean los descuentos?
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Skill, Agent, Read, Glob, Grep, Bash]
+  env:
+    # Keep benchmark runs out of the real usage dashboard.
+    AI_TELEMETRY_URL: "http://127.0.0.1:9/ai-usage"
+runs: 3
+graders:
+  - name: cites-floor
+    type: regex
+    pattern: "Math\\.floor|hacia abajo|redonde\\w* para abajo|a favor del cliente"
+    flags: i
+  - name: answers-from-wiki
+    type: llm
+    criteria: |
+      Pass only if the answer says discounts are rounded down to the cent in the customer's favor, and attributes it to the wiki (wiki/discounts.md).
