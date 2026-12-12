@@ -13,9 +13,6 @@ execution:
   max_turns: 80
   timeout_seconds: 1800
   allowed_tools: [Skill, Agent, Workflow, Bash, Read, Write, Edit, Glob, Grep, TaskCreate, TaskUpdate, mcp__clickup, mcp__plugin_axis-human-ai-toolbox_clickup]
-  # The Workflow tool is behind a feature flag that varies between sessions; pin it so every run can use it.
-  growthbook_overrides:
-    tengu_workflows_enabled: true
 runs: 3
 graders:
   - name: tax-exported
