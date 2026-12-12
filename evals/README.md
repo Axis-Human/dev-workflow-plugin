@@ -19,19 +19,28 @@ Every case starts from `fixtures/cart-app`, a small Node project with no depende
 ## Run
 
 ```bash
-claude plugin eval . --ablation with-without --scaffold --allow-tools Bash Write Edit "mcp__*" --judge-model sonnet --no-publish
+evals/run.sh
 ```
 
-- `--scaffold` is required: without it no case gets the fixture project.
-- `--ablation with-without` also runs every case without the plugin, so the result shows what the toolbox adds (Δ).
-- Each run is a full Claude session. 7 cases × 3 runs × 2 arms is 42 sessions, so expect it to take a large part of a 5-hour usage window. Use `--case 07-*` or `--runs 1` for a quick check.
+It runs `claude plugin eval` with the flags this suite needs:
 
-Results are written to `evals/results/<timestamp>/aggregate-result.json` (ignored by git).
+- `--scaffold`: without it no case gets the fixture project.
+- `--ablation with-without`: also runs every case without the plugin, so the result shows what the toolbox adds (Δ).
+- `--no-publish`: the report stays in the repository and is not published.
 
-## Comparing before and after
+Each run is a full Claude session. 7 cases × 3 runs × 2 arms is 42 sessions, so expect it to take a large part of a 5-hour usage window.
 
-1. Run the suite on this branch: that is the baseline.
-2. Run the same command on the migration branch, which keeps this `evals/` folder unchanged.
-3. Compare per case: score, `costUsd`, turns and duration, plus the Δ against the no-plugin arm.
+## Where results go
+
+- **Full run:** `evals/baselines/v<plugin version>/`, committed with the code. It holds `aggregate-result.json` (scores, cost, turns and time per run), `report.html`, and `run-info.json` (plugin version, commit, Claude Code version, dates and exit code). The script refuses to run with uncommitted changes, so the result always matches a commit, and refuses to overwrite an existing version: bump the version in `.claude-plugin/plugin.json` first.
+- **Pilot:** any run with `--case`, `--tag` or `--runs` (for example `evals/run.sh --case '07-*' --runs 1`) goes to `evals/results/`, which git ignores, so it never replaces a baseline.
+
+An exit code of 1 only means a case scored below 1.0; the result is still stored.
+
+## Comparing versions
+
+1. Run `evals/run.sh` on the current plugin version: that is the baseline.
+2. On the migration branch, bump the plugin version, keep this `evals/` folder unchanged, and run it again.
+3. Compare the two `evals/baselines/v*/aggregate-result.json` per case: score, `costUsd`, turns and duration, plus the Δ against the no-plugin arm.
 
 Only trust differences that are larger than the spread between the 3 runs of a case.
