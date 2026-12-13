@@ -19,7 +19,7 @@ The model reads each source once, extracts the knowledge, and files it as linked
 
 - **SETUP:** the vault has `raw/`, `wiki/index.md`, `wiki/log.md`, `wiki/sources/`, `wiki/logs/`, domain categories, `CLAUDE.md` (or `WIKI.md`) and `.claude/wiki-conventions.md`, built from the plugin templates.
 - **INGEST:** each source has a page in `wiki/sources/` linking every raw file it covers; thematic pages were created or extended (not duplicated); the index lists new pages; `wiki/log.md` has an entry `## [YYYY-MM-DD] ingest | Source name` with pages created, pages updated and entities extracted.
-- **LINT:** every check below passes or has a reported count of fixes, and `wiki/log.md` records the results with the check numbers.
+- **LINT:** `check-wiki.mjs` prints `PASS` (or its differences are fixed), every check below passes or has a reported count of fixes, and `wiki/log.md` records the results with the check numbers.
 - **MERGE:** shared entities across vaults are identified and linked, or a consolidation is proposed.
 
 ## SETUP
@@ -59,7 +59,7 @@ How to treat each source type: transcripts (clean filler, extract logical not te
 
 ## LINT
 
-Read `.claude/wiki-conventions.md` first, then run every check and report concrete numbers:
+Run `node "${CLAUDE_PLUGIN_ROOT}/skills/wiki-forge/scripts/check-wiki.mjs" <vault>` first: it checks wikilinks, index coverage, log entry format, `wiki/sync.md` and the raw links of `sources/` pages. Fix every difference it lists, then read `.claude/wiki-conventions.md` and run every check below and report concrete numbers (the script covers only part of 3 and 6):
 
 1. Frontmatter: 100% of pages carry exactly the 5 fields defined in the conventions; fix failures.
 2. Language: 100% of pages in the language the conventions define.
@@ -84,5 +84,6 @@ With several vaults: list them and their domains, identify shared entities, crea
 
 ## Resources
 
+- `scripts/check-wiki.mjs`: structural check of a vault (`<vault>` is the vault root); run it in LINT.
 - `${CLAUDE_PLUGIN_ROOT}/templates/wiki/wiki-md-template.md` and `conventions-template.md`: read during SETUP.
 - `wiki-init` (guided setup), `wiki-connect` (attach an existing wiki), `wiki-sync` (update from code changes), `wiki-query` (answer questions).

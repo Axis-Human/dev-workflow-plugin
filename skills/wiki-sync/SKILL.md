@@ -21,6 +21,7 @@ Re-scanning a codebase on every sync is slow and rewrites pages that did not cha
 - Pages affected by files that match impact patterns are updated, created, deleted or renamed following the conventions; no `[[wikilink]]` in the touched pages is broken.
 - `wiki/index.md` reflects created and deleted pages.
 - `wiki/sync.md` holds the new hash and date per repo (only when the sync completed).
+- `node "${CLAUDE_PLUGIN_ROOT}/skills/wiki-forge/scripts/check-wiki.mjs" <vault>` prints `PASS` (fix every difference it lists, including a malformed `wiki/sync.md` or index).
 - `wiki/logs/YYYY-MM-DD.md` exists and the user got the sync report.
 - The user was offered commit and push, and got what they chose.
 
@@ -52,6 +53,7 @@ Re-scanning a codebase on every sync is slow and rewrites pages that did not cha
 
 ## Resources
 
+- `${CLAUDE_PLUGIN_ROOT}/skills/wiki-forge/scripts/check-wiki.mjs`: structural check of the vault; run it before reporting.
 - `${CLAUDE_PLUGIN_ROOT}/skills/wiki-init/references/bare-clone-cache.md`: read when a cache clone is missing or fails.
 - `references/log-and-report.md`: read when writing the sync log and the final report.
 - `references/commit-and-push.md`: read when the user accepts the commit offer.
