@@ -22,6 +22,7 @@ Gather what is needed to document an issue per the issue template, create a matc
 
 - The issue covers the template sections: Expected Behavior, Current Behavior, Steps to Reproduce (numbered, unambiguous), Context (Environment: what the user was trying to do, OS, browser, version), and optionally Possible Solution.
 - The template was loaded from the first that exists: the project's `.github/ISSUE_TEMPLATE/` or `templates/issue_template.md`, then `<skill dir>/../../templates/issue_template.md` (the agency default, resolved against this skill's directory).
+- The GitHub issue body (the synthesized text plus the ClickUp footer below) passed `check-issue.mjs` against the loaded template, and every reported difference was fixed, before any ticket was created.
 - The user confirmed the synthesized text, which follows this shape:
 
 ```markdown
@@ -55,3 +56,4 @@ Issue successfully created!
 
 - `templates/issue_template.md` (plugin root) and the project's issue templates.
 - Skill `create-task` for non-bug tickets.
+- `scripts/check-issue.mjs`: checks the body against the template that was loaded (sections in order and non-empty, numbered steps, no placeholders, ClickUp footer). Pipe the body in and pass the template path: `node "${CLAUDE_PLUGIN_ROOT}/skills/create-issue/scripts/check-issue.mjs" --template <template path> - <<'EOF' … EOF`. It prints `PASS` or one difference per line.

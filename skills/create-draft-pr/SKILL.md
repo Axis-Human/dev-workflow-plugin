@@ -27,7 +27,7 @@ Open a reviewer-ready draft PR whose title and every template section are derive
 5. **Fill each section from evidence**:
    - Description: 2-4 bullets on why and what, each starting with add/update/fix/refactor/delete, naming real functions, components or routes.
    - Module: `M{N}` and `S{N}` from branch or commits (`M1`, `migration-1`, `S12`, `sprint-12`), else `<!-- TBD -->`.
-   - Shared Code Impact: list changed files under `shared/`, `core/`, `common/`, `lib/`, `utils/`, `helpers/`, `hooks/`, `composables/`, `services/`, `types/`, `constants/`; `Team notified: No`.
+   - Shared Code Impact: list changed files under `shared/`, `core/`, `common/`, `lib/`, `utils/`, `helpers/`, `hooks/`, `composables/`, `services/`, `types/`, `constants/`; `Team notified of shared code changes?: No`.
    - FYI: GitHub handles from `CODEOWNERS` for changed files plus contributor emails from `git log <BASE>...HEAD --format="%ae" -- <files>`, deduplicated, without the current author; otherwise "No additional stakeholders identified."
    - Screenshots: when changed files touch UI (`pages/`, `views/`, `routes/`, `screens/`, `app/`, `src/app/`, or `.vue`/`.svelte`/`Page.`/`View.`/`Screen.`/`Layout.`), list the affected routes and note screenshots go in `.github/evidence/<filename>.png`; otherwise "No UI changes in this PR."
    - Testing: Breaking changes = Yes when the diff or commits show removed API params/responses, changed shared signatures, dropped DB columns, or `BREAKING CHANGE:`/`!`; set manual testing and unit tests from the diff; add steps only when a reviewer needs them.
@@ -39,6 +39,7 @@ Open a reviewer-ready draft PR whose title and every template section are derive
 
 ## Done when
 
+- The body passed `check-pr.mjs` against the template used, and every reported difference was fixed, before the PR was created.
 - A draft PR exists against the right base with the template filled from git context.
 - The report gives its URL.
 
@@ -52,4 +53,5 @@ Open a reviewer-ready draft PR whose title and every template section are derive
 ## Resources
 
 - `templates/pull_request_template.md` in the plugin: the agency default.
+- `scripts/check-pr.mjs`: checks the body against the template used (sections in order and non-empty, template fields answered, no placeholders or leftover guidance). Pipe the body in and pass the template path: `node "${CLAUDE_PLUGIN_ROOT}/skills/create-draft-pr/scripts/check-pr.mjs" --template <template path> - <<'EOF' … EOF`. It prints `PASS` or one difference per line.
 - Called by: implement-task, bug-fix, quick-task, refactor, implement.
