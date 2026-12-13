@@ -54,6 +54,9 @@ const servers = Object.keys(mcp?.mcpServers ?? {});
 // so servers listed here are checked tool by tool; servers missing from the file get the prefix check only.
 const TOOLS_FILE = 'scripts/mcp-tools.json';
 const knownTools = readJson(TOOLS_FILE) ?? {};
+// Without the file the check would switch itself off with CI still green.
+if (servers.length && !exists(TOOLS_FILE))
+  report('error', path.join(root, TOOLS_FILE), 0, 'missing: tool names of the servers in .mcp.json are no longer checked');
 for (const s of Object.keys(knownTools))
   if (!servers.includes(s)) report('error', path.join(root, TOOLS_FILE), 0, `lists tools for "${s}", which .mcp.json does not declare`);
 

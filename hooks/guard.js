@@ -102,7 +102,7 @@ function checkBash(cmd, cwd) {
     if (t[0] === 'rm') { const r = checkRm(t, cwd); if (r) return r; }
     if (t[0] === 'gh' && t[1] === 'pr' && t[2] === 'merge') return R.merge;
     // The same merge through the REST API: PUT on .../pulls/<n>/merge (a GET only asks whether it is merged).
-    if (t[0] === 'gh' && t[1] === 'api' && t.some((x) => /pulls\/\d+\/merge$/.test(x))
+    if (t[0] === 'gh' && t[1] === 'api' && t.some((x) => /pulls\/\d+\/merge(\/|\?|$)/.test(x))
       && t.some((x, i) => /^(-XPUT|--method=PUT)$/i.test(x) || (/^(-X|--method)$/.test(x) && /^put$/i.test(t[i + 1] || '')))) return R.merge;
     // redirections and tee into secret files (`>`, `>>`, `tee [-a] file`)
     for (const m of seg.matchAll(/(?:>>?|\btee(?:\s+-a)?)\s*(\S+)/g)) if (isSecret(m[1])) return R.secret;

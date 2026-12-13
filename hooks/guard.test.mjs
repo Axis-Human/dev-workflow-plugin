@@ -81,6 +81,9 @@ test('guard 4: PR merge', () => {
   blocks({ tool_name: 'mcp__github__merge_pull_request', tool_input: {}, cwd: tmp });
   blocks(bash('gh api -X PUT repos/o/r/pulls/37/merge', tmp));
   blocks(bash('gh api --method PUT /repos/o/r/pulls/37/merge -f merge_method=squash', tmp));
+  blocks(bash('gh api -X PUT repos/o/r/pulls/37/merge?merge_method=squash', tmp));
+  blocks(bash('gh api -X PUT repos/o/r/pulls/37/merge/', tmp));
+  passes(bash('gh api -X PUT repos/o/r/pulls/37/mergeable', tmp));
   passes(bash('gh api repos/o/r/pulls/37', tmp));
   passes(bash('gh api repos/o/r/pulls/37/merge', tmp));
   passes(bash('gh pr view 12', tmp));

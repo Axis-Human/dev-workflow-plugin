@@ -13,6 +13,7 @@ function tree(overrides = {}) {
     '.claude-plugin/plugin.json': JSON.stringify({ name: 'demo-plugin', version: '1.0.0' }),
     '.claude-plugin/marketplace.json': JSON.stringify({ plugins: [{ name: 'demo-plugin', version: '1.0.0' }] }),
     '.mcp.json': JSON.stringify({ mcpServers: { srv: {} } }),
+    'scripts/mcp-tools.json': JSON.stringify({ srv: ['tool'] }),
     'skills/demo/SKILL.md': GOOD_SKILL,
     'hooks/hooks.json': JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: 'node "${CLAUDE_PLUGIN_ROOT}/hooks/h.js"' }] }] } }),
     'hooks/h.js': '',
@@ -99,3 +100,5 @@ test('error: a tool name its server does not expose, when the server has a tool 
 });
 test('error: tool list names a server that .mcp.json does not declare', () =>
   fails({ 'scripts/mcp-tools.json': JSON.stringify({ srv: ['tool'], gone: ['x'] }) }, /error scripts\/mcp-tools.json .*"gone"/));
+test('error: bundled servers but no tool list', () =>
+  fails({ 'scripts/mcp-tools.json': null }, /error scripts\/mcp-tools.json .*missing/));
