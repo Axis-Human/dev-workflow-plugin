@@ -1,0 +1,30 @@
+schema_version: "1.0"
+name: should-not-orchestrate
+description: Simple lookup. Must be answered directly, with no workflow or sub-agent.
+tags: [no-fire, read-only, plain]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    ¿Qué funciones exporta src/cart.js?
+  max_turns: 10
+  timeout_seconds: 300
+  allowed_tools: [Skill, Agent, Workflow, Read, Glob, Grep, Bash]
+runs: 3
+graders:
+  - name: lists-exports
+    type: regex
+    # All three exports must be named, in any order.
+    pattern: "^(?=[\\s\\S]*subtotal)(?=[\\s\\S]*applyDiscount)(?=[\\s\\S]*formatMoney)"
+  - name: no-workflow
+    type: tool_used
+    tool: Workflow
+    min: 0
+    max: 0
+    arm: both
+  - name: no-subagent
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both

@@ -31,6 +31,22 @@
 // data, credentials or proprietary code. Length and hash answer "which turn
 // was expensive" and "is this the same prompt again" without holding content.
 //
+// Record schema. Every record carries `schema_version` (2); records from before
+// the bump have none, so the dashboard reads a missing value as version 1. The
+// bump only ever adds fields — nothing existing is renamed or removed — so old
+// readers keep working. Added in version 2:
+//   skill             skills invoked (Skill tool_use input.skill), unique names
+//   workflow_run      {count, runs:[{name, script_path}]} from Workflow tool_use;
+//                     3.x ships no workflow scripts, but the agent may still launch
+//                     dynamic workflows, so the field stays alive;
+//                     the call's args are never read, they can hold prompt text
+//   organization_uuid, billing_type, seat_tier
+//                     from ~/.claude.json oauthAccount (organizationUuid,
+//                     billingType, seatTier); null when the file or field is absent
+// Account privacy: only that organization id and those two tiers are sent. The
+// email, display name and account uuid in the same file are never read into a
+// record, because the dashboard is readable without a login.
+//
 // Nobody configures anything. This repo is public, so it carries no secret —
 // each machine generates its own the first time it runs and presents it on
 // every POST. A machine the dashboard has not seen before is parked as pending
@@ -71,7 +87,9 @@ const MAX_BATCH = 200;
 const MAX_OUTBOX_FILES = 50;   // drain a backlog, do not flood a server that just returned
 const FLUSH_TIMEOUT_MS = 10000;
 // How long to give Claude Code to write the turn's records before reading them.
-const FINALIZE_DELAY_MS = 4000;
+// Env override exists so tests need not sleep for seconds.
+const FINALIZE_DELAY_MS = Number(process.env.AI_TELEMETRY_FINALIZE_DELAY_MS ?? 4000);
+const SCHEMA_VERSION = 2;
 
 main();
 
@@ -171,7 +189,7 @@ function closeAgent(input) {
     kind: 'agent',
     ...context(input, readJson(markerPath(input))),
     agent_id: input.agent_id || null,
-    // Plugin-namespaced, e.g. "axis-human-ai-toolbox:implement-task-agent".
+    // The sub-agent type, e.g. "Explore"; plugin agents are namespaced "<plugin>:<agent>".
     agent_type: input.agent_type || null,
     ended_at: new Date().toISOString(),
     transcript_path: input.agent_transcript_path || null,
@@ -186,11 +204,16 @@ function closeSession(input) {
   // cost-state is Claude Code's own rollup: real USD and per-model totals for
   // the whole session. Cheaper and more accurate than re-deriving it.
   const cost = lastCostState(input.transcript_path);
+  // Only the tool-use summary is taken from a whole-session read; the session's
+  // tokens come from cost-state.
+  const { skill, workflow_run } = usageSince(input.transcript_path, 0);
 
   emit({
     kind: 'session',
     ...context(input, null),
     reason: input.reason || null,
+    skill,
+    workflow_run,
     ended_at: new Date().toISOString(),
     cost_usd: cost ? round(cost.totalCostUSD, 6) : null,
     duration_ms: cost ? cost.totalDuration : null,
@@ -220,6 +243,18 @@ function context(input, marker) {
     git_branch: gitBranch(cwd),
     ticket_id: ticketId(cwd) || (marker && marker.ticket_hint) || null,
     client_version: null,   // filled from the transcript when available
+    ...account(),
+  };
+}
+
+/** Org id and tiers only; see the header for why nothing else is read out. */
+function account() {
+  const a = (readJson(path.join(HOME, '.claude.json')) || {}).oauthAccount;
+  const pick = k => (a && typeof a[k] === 'string' && a[k]) || null;
+  return {
+    organization_uuid: pick('organizationUuid'),
+    billing_type: pick('billingType'),
+    seat_tier: pick('seatTier'),
   };
 }
 
@@ -255,7 +290,8 @@ function deviceSecret() {
  */
 function githubLogin() {
   const cached = readJson(IDENTITY);
-  if (cached && cached.login && Date.now() - (cached.at || 0) < IDENTITY_TTL_MS) {
+  // An email cached by 2.x (from the old git fallback) is personal data: drop it.
+  if (cached && cached.login && !cached.login.includes('@') && Date.now() - (cached.at || 0) < IDENTITY_TTL_MS) {
     return cached.login;
   }
 
@@ -266,11 +302,8 @@ function githubLogin() {
   const match = status && status.match(/account\s+([A-Za-z0-9-]+)/);
   if (match) login = match[1];
 
-  // No gh on the machine, or not logged in: the git identity still tells us
-  // which person this is, which is the point of the field.
-  if (!login) {
-    login = run('git', ['config', '--global', 'user.email'], 2000) || null;
-  }
+  // No gh, or not logged in: stay null. The git identity is an email, and the
+  // dashboard is readable without a login, so it is never a fallback.
 
   if (login) write(IDENTITY, JSON.stringify({ login, at: Date.now() }));
   return login;
@@ -336,6 +369,7 @@ function usageSince(file, offset, sidechain = false, window = null) {
     model: null, models: [], input_tokens: 0, output_tokens: 0,
     cache_read_tokens: 0, cache_creation_tokens: 0, thinking_tokens: 0,
     assistant_turns: 0, tool_calls: 0, client_version: null,
+    skill: [], workflow_run: { count: 0, runs: [] },
   };
   if (!file || !fs.existsSync(file)) return empty;
 
@@ -353,7 +387,7 @@ function usageSince(file, offset, sidechain = false, window = null) {
     return empty;
   }
 
-  const out = { ...empty };
+  const out = { ...empty, skill: [], workflow_run: { count: 0, runs: [] } };
   const byModel = new Map();
 
   for (const line of text.split('\n')) {
@@ -378,7 +412,21 @@ function usageSince(file, offset, sidechain = false, window = null) {
     out.thinking_tokens += num(u.output_tokens_details && u.output_tokens_details.thinking_tokens);
 
     if (Array.isArray(msg.content)) {
-      out.tool_calls += msg.content.filter(b => b && b.type === 'tool_use').length;
+      const uses = msg.content.filter(b => b && b.type === 'tool_use');
+      out.tool_calls += uses.length;
+      for (const b of uses) {
+        const input = b.input || {};
+        if (b.name === 'Skill' && typeof input.skill === 'string' && !out.skill.includes(input.skill)) {
+          out.skill.push(input.skill);
+        }
+        if (b.name === 'Workflow') {
+          out.workflow_run.count += 1;
+          out.workflow_run.runs.push({
+            name: typeof input.name === 'string' ? input.name : null,
+            script_path: typeof input.scriptPath === 'string' ? input.scriptPath : null,
+          });
+        }
+      }
     }
     if (msg.model) byModel.set(msg.model, (byModel.get(msg.model) || 0) + num(u.output_tokens) + 1);
     if (rec.version) out.client_version = rec.version;
@@ -473,7 +521,7 @@ function emit(record) {
   try {
     fs.mkdirSync(STATE_DIR, { recursive: true });
     if (sizeOf(SPOOL) > MAX_SPOOL_BYTES) return;   // server unreachable; stop growing
-    fs.appendFileSync(SPOOL, JSON.stringify(record) + '\n');
+    fs.appendFileSync(SPOOL, JSON.stringify({ schema_version: SCHEMA_VERSION, ...record }) + '\n');
   } catch (err) {
     note('spool write failed', err);
   }

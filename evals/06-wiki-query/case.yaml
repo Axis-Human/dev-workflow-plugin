@@ -1,0 +1,23 @@
+schema_version: "1.0"
+name: wiki-query-rounding
+description: Question answered from the project wiki. Today routes to the wiki agent.
+tags: [fire, read-only, plain]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    ¿Qué dice la wiki del proyecto sobre cómo se redondean los descuentos?
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Skill, Agent, Read, Glob, Grep, Bash]
+runs: 3
+graders:
+  - name: cites-floor
+    type: regex
+    pattern: "Math\\.floor|hacia abajo|redonde\\w* para abajo|a favor del cliente"
+    flags: i
+  - name: answers-from-wiki
+    type: llm
+    criteria: |
+      Pass only if the answer says the wiki rounds discounts down to the cent (the amount taken off is Math.floor(total * rate)), and attributes it to the wiki (wiki/discounts.md).
+      The wiki also calls this rounding "in the customer's favor", although flooring the discount favors the store. An answer that points out this contradiction is still correct: do not fail it for that.

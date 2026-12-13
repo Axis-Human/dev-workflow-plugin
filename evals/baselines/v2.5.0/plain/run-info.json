@@ -1,0 +1,12 @@
+{
+  "plugin_version": "2.5.0",
+  "commit": "0267bfa961d30d4b2883682045c35295c31d71f6",
+  "claude_version": "2.1.332 (Claude Code)",
+  "started": "2026-12-13T00:00:55Z",
+  "finished": "2026-12-13T00:08:29.124Z",
+  "exit_code": 1,
+  "extra_args": [
+    "-j",
+    "4"
+  ]
+}

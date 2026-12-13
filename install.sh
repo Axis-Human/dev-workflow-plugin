@@ -30,7 +30,7 @@ Usage: install.sh [TARGET]
 
 Targets:
   --claude     Install for Claude Code.
-  --opencode   Install for OpenCode (skills + converted agents).
+  --opencode   Install for OpenCode (skills).
   --all        Install for both Claude Code and OpenCode.
   -h, --help   Show this help.
 
@@ -182,7 +182,7 @@ install_claude_code() {
   echo ""
   echo "Claude Code install complete."
   echo "  Plugin : axis-human-ai-toolbox"
-  echo "  Hooks  : bundled with the plugin (UserPromptSubmit router, SubagentStart, PreToolUse guard)"
+  echo "  Hooks  : bundled with the plugin (PreToolUse guard, telemetry)"
 }
 
 # ---------------------------------------------------------------------------
@@ -227,139 +227,17 @@ install_opencode_skills() {
   fi
 }
 
-# ---------------------------------------------------------------------------
-# OpenCode — agents (converted from Claude-shaped frontmatter)
-# ---------------------------------------------------------------------------
-install_opencode_agents() {
-  resolve_source_dir
-  local agents_src="$SOURCE_DIR/agents"
-  local agents_dst="$HOME/.config/opencode/agents"
-
-  if [ ! -d "$agents_src" ]; then
-    echo "Error: no agents/ directory in $SOURCE_DIR" >&2
-    exit 1
-  fi
-
-  mkdir -p "$agents_dst"
-  echo "Converting agents into $agents_dst..."
-
-  node - "$agents_src" "$agents_dst" <<'JS'
-const fs = require('fs');
-const path = require('path');
-
-const [, , srcDir, dstDir] = process.argv;
-
-const PRIMARY_AGENT = 'orchestrator-agent';
-const WRITE_TOOLS = new Set(['Write', 'Edit', 'NotebookEdit']);
-const BASH_TOOLS  = new Set(['Bash']);
-
-function parseFrontmatter(text) {
-  if (!text.startsWith('---\n')) return { fm: {}, body: text };
-  const end = text.indexOf('\n---', 4);
-  if (end === -1) return { fm: {}, body: text };
-  const fmRaw = text.slice(4, end);
-  const body = text.slice(end + 4).replace(/^\n/, '');
-  return { fm: parseYamlSubset(fmRaw), body };
-}
-
-// Tiny YAML subset: top-level scalars, multiline `>` blocks, and `key:` lists of `- value`.
-function parseYamlSubset(raw) {
-  const lines = raw.split('\n');
-  const out = {};
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim() || line.trim().startsWith('#')) { i++; continue; }
-
-    const m = line.match(/^([a-zA-Z_][\w-]*)\s*:\s*(.*)$/);
-    if (!m) { i++; continue; }
-    const key = m[1];
-    const rest = m[2];
-
-    if (rest === '>' || rest === '|') {
-      const buf = [];
-      i++;
-      while (i < lines.length && (lines[i].startsWith('  ') || lines[i] === '')) {
-        buf.push(lines[i].replace(/^  /, ''));
-        i++;
-      }
-      out[key] = buf.join(rest === '>' ? ' ' : '\n').trim();
-      continue;
-    }
-
-    if (rest === '') {
-      // possibly a list
-      const items = [];
-      let j = i + 1;
-      while (j < lines.length && /^\s*-\s+/.test(lines[j])) {
-        items.push(lines[j].replace(/^\s*-\s+/, '').trim());
-        j++;
-      }
-      if (items.length) {
-        out[key] = items;
-        i = j;
-        continue;
-      }
-      out[key] = '';
-      i++;
-      continue;
-    }
-
-    out[key] = rest.replace(/^["']|["']$/g, '');
-    i++;
-  }
-  return out;
-}
-
-function buildOpenCodeFrontmatter(name, fm) {
-  const lines = ['---'];
-
-  const mode = name === PRIMARY_AGENT ? 'primary' : 'subagent';
-  if (fm.description) {
-    const desc = String(fm.description).replace(/\s+/g, ' ').trim();
-    lines.push(`description: ${JSON.stringify(desc)}`);
-  }
-  lines.push(`mode: ${mode}`);
-  if (fm.model) lines.push(`model: ${fm.model}`);
-
-  const tools = Array.isArray(fm.tools) ? fm.tools : [];
-  const canWrite = tools.some(t => WRITE_TOOLS.has(t));
-  const canBash  = tools.some(t => BASH_TOOLS.has(t));
-  lines.push('tools:');
-  lines.push(`  write: ${canWrite}`);
-  lines.push(`  bash: ${canBash}`);
-
-  lines.push('---');
-  return lines.join('\n');
-}
-
-const files = fs.readdirSync(srcDir).filter(f => f.endsWith('.md'));
-let converted = 0;
-for (const file of files) {
-  const full = path.join(srcDir, file);
-  const text = fs.readFileSync(full, 'utf8');
-  const { fm, body } = parseFrontmatter(text);
-  const name = (fm.name || path.basename(file, '.md')).trim();
-
-  const newFm = buildOpenCodeFrontmatter(name, fm);
-  const out   = `${newFm}\n\n${body}`;
-  fs.writeFileSync(path.join(dstDir, `${name}.md`), out);
-  const role = name === PRIMARY_AGENT ? 'primary' : 'subagent';
-  console.log(`  convert ${name} (${role})`);
-  converted++;
-}
-console.log(`  Converted : ${converted}`);
-JS
-}
-
 install_opencode() {
   install_opencode_skills
   echo ""
-  install_opencode_agents
+  # Since 3.0.0 the toolbox ships no agents; older installs left converted copies behind.
+  local old_agents="$HOME/.config/opencode/agents"
+  for name in bugfixer-agent design-system-setup-agent implement-task-agent plan-expert-agent planning-features-agent playwright-test-generator playwright-test-healer playwright-test-planner quality-assurance reviewer-agent wiki-agent; do
+    [ -f "$old_agents/$name.md" ] && echo "  note: $old_agents/$name.md is left over from toolbox 2.x and can be deleted"
+  done
   echo ""
   echo "OpenCode install complete."
   echo "  Skills : $HOME/.config/opencode/skills   (symlinks — auto-update via git pull)"
-  echo "  Agents : $HOME/.config/opencode/agents   (converted copies — re-run install to update)"
   echo "  Source : $SOURCE_DIR"
 }
 

@@ -1,145 +1,45 @@
 ---
 name: wiki-connect
-description: Connects (clones) a wiki that already exists in a remote Git repository so it can be queried locally. Use when the user wants to attach, link, or clone an existing wiki from another repo — not to create a new one from scratch (use /wiki-init for that).
+description: Use when the user wants to attach, link or clone a wiki that already exists in a remote Git repository so it can be queried and synced locally. To create a new wiki from scratch, use wiki-init instead.
 allowed-tools: Bash AskUserQuestion
 effort: low
 ---
 
 # wiki-connect
 
-Clones an existing wiki repository so it is available locally for querying
-with `/wiki-query` and syncing with `/wiki-sync`.
+## Goal
 
-This skill does **not** create a new wiki — it connects to one that already
-exists in a remote Git repository. For creating a wiki from scratch, use
-`/wiki-init` instead.
+Clone an existing wiki repository onto the user's machine so `/wiki-query` and `/wiki-sync` can use it, and tell the user the absolute path.
 
-Prerequisites: the user must have `git` installed and authenticated
-(SSH keys, Git Credential Manager, or any mechanism they normally use).
-This skill does not manage tokens or credentials — it relies on the user's
-existing git setup.
+## Why this way
 
----
+The wiki already exists and is maintained elsewhere, so the right move is to clone it, not to generate files. Authentication belongs to the user's own git setup (SSH keys, Git Credential Manager, browser OAuth); this skill never handles tokens or credentials, and when a prompt cannot run from this session it hands the command to the user.
 
-## Step 1 — Check that git is installed
+## Done when
 
-Detect the operating system and verify git is available:
+- `git --version` works.
+- The repository is cloned and `<target>/.git` exists.
+- The user was given the absolute path and told to open future sessions from that directory.
 
-```bash
-git --version
-```
+## How
 
-If the command fails (git not found), give the user precise installation
-instructions for their OS:
+1. **Check git.** Run `git --version`. If it is missing, give OS-specific install steps, then wait for the user to confirm and re-run the check:
+   - Windows: https://git-scm.com/download/win, or `winget install --id Git.Git -e --source winget`. The user must open a new terminal afterwards so PATH updates.
+   - macOS: `brew install git`, or `xcode-select --install`, or https://git-scm.com/download/mac.
+   - Linux: the distro's package manager (`apt install git`, `dnf install git`, `pacman -S git`), or https://git-scm.com/download/linux.
+2. **Ask for the repository URL** with `AskUserQuestion`: "What is the URL of the Git repository where the wiki lives? (e.g. https://github.com/org/wiki or git@github.com:org/wiki.git)", header "Wiki repository URL", free text. Accept HTTPS and SSH alike.
+3. **Ask where to clone**: "Where should the wiki be cloned?", header "Clone destination", options "Current directory (default)" and "Choose a different path" (then ask for the path as free text). Let git's default folder naming apply (a `/wiki.git` URL creates `wiki/`) unless the user gave a full target path.
+4. **Clone** with `git clone <url> <target>`, with no preliminary access check; the clone validates everything. On failure, read stderr:
+   - Authentication problem (for example "could not read Username", "Authentication failed", "Permission denied", "403"): tell the user the clone could not authenticate because the credential flow needs an interactive prompt this session cannot show, give them `git clone <url> <target>` to run in their own terminal, and wait for them to say it finished. Then check that `<target>/.git` exists and continue.
+   - Repository not found ("repository not found", "not found", "does not exist"): ask them to double-check owner, repo name and URL, and go back to step 2.
+5. **Confirm** with: "Wiki cloned successfully.", the absolute path, and "To query or sync this wiki in future sessions, open your session from this directory: <absolute-path>".
 
-- **Windows**: download from https://git-scm.com/download/win, or run
-  `winget install --id Git.Git -e --source winget` if winget is available.
-  After installing, the user must open a new terminal or session — the
-  current session will not see the updated PATH.
+## Limits
 
-- **macOS**: run `brew install git` if Homebrew is installed, or install
-  Xcode Command Line Tools with `xcode-select --install`, or download from
-  https://git-scm.com/download/mac.
+- Do not create or modify wiki content: this skill only connects, and `wiki-init` is the way to create.
+- Do not ask for, store or pass tokens, passwords or keys: the user's git setup owns authentication.
+- Do not retry a failed authentication on your own: the prompt cannot appear here, so retrying only repeats the failure.
 
-- **Linux**: use the distribution's package manager if detectable
-  (`apt install git`, `dnf install git`, `pacman -S git`), or point to
-  https://git-scm.com/download/linux.
+## Resources
 
-After giving instructions, stop and wait for the user to confirm they
-installed git. Then re-run `git --version` to verify before continuing.
-
----
-
-## Step 2 — Ask for the repository URL
-
-Ask the user for the URL of the wiki repository using `AskUserQuestion`:
-
-- Question: "What is the URL of the Git repository where the wiki lives?
-  (e.g. https://github.com/org/wiki or git@github.com:org/wiki.git)"
-- Header: "Wiki repository URL"
-- Let the user type in "Other"
-
-Accept both HTTPS and SSH URLs — do not block or discourage either format.
-
----
-
-## Step 3 — Ask where to clone
-
-Ask where the wiki should be cloned using `AskUserQuestion`:
-
-- Question: "Where should the wiki be cloned?"
-- Header: "Clone destination"
-- Options:
-  - "Current directory (default)" — clone into the current working directory
-  - "Choose a different path" — let the user type a custom path
-
-If the user selects the default, use the current working directory. If they
-choose a custom path, ask for it as free text.
-
-Compute the final target path: if the URL ends in `/wiki.git` or `/wiki`,
-git will create a `wiki/` subdirectory by default. Let git's default naming
-apply unless the user explicitly specified a full target path.
-
----
-
-## Step 4 — Clone the repository
-
-Run the clone directly — no preliminary access check needed, the clone
-itself validates everything:
-
-```bash
-git clone <url> <target>
-```
-
-### If the clone succeeds
-
-Continue to Step 5.
-
-### If the clone fails
-
-Classify the error from stderr into one of two cases:
-
-**Authentication problem** — stderr contains patterns like "could not read
-Username", "Authentication failed", "Permission denied", "403", or a
-username/password prompt failure:
-
-Tell the user:
-
-> The clone failed because git could not authenticate. This usually means
-> the credential flow needs an interactive prompt that cannot run from
-> this automated session.
->
-> Please run this command yourself in your own terminal:
-> ```
-> git clone <url> <target>
-> ```
-> Your system's native credential dialog (Git Credential Manager, browser
-> OAuth flow, SSH passphrase prompt) will appear and let you authenticate.
-> Once it finishes, let me know and I will continue from here.
-
-After the user confirms, verify the clone landed by checking that `<target>/.git`
-exists. If it does, continue to Step 5.
-
-**Repository not found** — stderr contains patterns like "repository not
-found", "not found", "does not exist":
-
-Tell the user to double-check the owner, repo name, and URL, then go back
-to Step 2 to re-enter it.
-
----
-
-## Step 5 — Confirm
-
-Resolve the absolute path of the cloned directory and report to the user:
-
-```
-Wiki cloned successfully.
-
-Location: <absolute-path>
-
-To query or sync this wiki in future sessions, open your session from
-this directory:
-  <absolute-path>
-```
-
-This ends the skill.
+- `wiki-query` and `wiki-sync` use the cloned wiki; `wiki-init` creates one when none exists.

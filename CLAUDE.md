@@ -4,29 +4,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-This is **not an application** — it is a Claude Code **plugin** (`axis-human-ai-toolbox`) packaged as a marketplace source. There is no build, lint, or test pipeline. All "code" is Markdown: skill definitions, agent definitions, and templates that Claude Code loads at runtime.
+This is **not an application** — it is a Claude Code **plugin** (`axis-human-ai-toolbox`) packaged as a marketplace source. Most of it is Markdown: skill definitions and templates that Claude Code loads at runtime. The Node code is small: hooks in `hooks/`, helper scripts in `skills/*/scripts/`, and the plugin linter in `scripts/`.
 
 The plugin is consumed by end users via `claude plugin install` and runs inside their Claude Code sessions in arbitrary downstream projects.
 
+## Checks
+
+- `node scripts/lint-plugin.mjs` — structural lint of the plugin (frontmatter, MCP tool names, `${CLAUDE_PLUGIN_ROOT}` paths, manifests, hook commands) plus style warnings. Errors fail CI.
+- `node --test "scripts/**/*.test.mjs" "hooks/**/*.test.mjs" "skills/**/*.test.mjs"` — unit tests.
+- `.github/workflows/ci.yml` runs both on every PR. `evals/` holds the behavior benchmark (see `evals/README.md`); it spends real quota, so run it only on purpose.
+
 ## Architecture
 
-The plugin combines three primitives:
+Since 3.0.0 the plugin has one primitive: **skills** (`skills/<name>/SKILL.md`). There are no sub-agents, no fixed JavaScript workflows and no prompt router. The session's own agent picks skills from their `description`, which states when the skill applies; the skill states the goal, why, when it is done, and its hard limits; the model decides how. Long detail lives in `skills/<name>/references/` and is read only when needed.
 
-- **Skills** (`skills/<name>/SKILL.md`) — Invoked by the user as `/<name>`. Frontmatter uses `allowed-tools`. Self-contained workflows.
-- **Agents** (`agents/<name>.md`) — Sub-agent definitions invoked by workflow pipelines (via `agentType`) or by the orchestrator for single-hop routes. Frontmatter uses `tools` and may declare `skills:` to preload skill bodies inline.
-- **Workflows** (`workflows/<name>.js`) — Deterministic JavaScript pipeline scripts that orchestrate multi-step agent sequences via the Claude Code `Workflow` tool. Each script encodes a routing table sequence (e.g., plan → test → implement → review → PR) with structured schemas for data passing and a review retry loop.
+- `orchestrate` is a short entry point for engineering work: project context (`AGENTS.md`, `WIKI.md`), ticket, branch, then the right skill.
+- `quick-task`, `implement`, `refactor` and `bug-fix` keep the team's `/quick-task`-style commands. They describe the expected outcome and point to `plan-expert`, `tests-first`, `implement-task`, `code-review` and `create-draft-pr`; they are not fixed pipelines.
+- The agent may launch a dynamic workflow (the `Workflow` tool) when the work splits into independent parts. No workflow script is shipped.
+- `report-problem` lets the agent record harness failures (missing file, broken credential, MCP tool failing) in the user's `.claude/toolbox-reports/`.
 
-### Routing model
-
-The `UserPromptSubmit` hook (`hooks/orchestrator-router.js`) classifies every prompt into bypass / suggest / route. For engineering work, it recommends invoking the `orchestrate` skill (`skills/orchestrate/SKILL.md`), which handles wiki setup, context gathering, branch creation, and workflow dispatch.
-
-For multi-step routes (quick_task, implementation, refactor, bug), the `orchestrate` skill calls `Workflow({ scriptPath: "…/workflows/<name>.js", args: {…} })`. The workflow handles the full pipeline deterministically — no model-driven sequencing between stages. For single-hop routes (new_feature, design_system, code_review, a11y, wiki_management), the skill dispatches to an Agent or Skill directly.
-
-There is no orchestrator agent. The `orchestrate` skill runs in the main session and delegates to workflows (for pipelines) or agents (for single hops). This eliminates the extra agent hop that the old orchestrator required.
-
-All other agents remain as sub-agent definitions. Workflows reference them via `agentType: 'axis-human-ai-toolbox:<agent-name>'`. When you add or rename an agent, update the `AGENTS` constant in any workflow that references it.
-
-Skills and agents often _pair up_: many skills (e.g. `implement-task`, `plan-expert`, `feature-discovery`) have a same-named agent that preloads them via the `skills:` frontmatter field. The skill is for direct `/command` invocation; the agent is for workflow routing. Keep their bodies in sync when editing one.
+Safety lives in hooks and checks, not in prompts: `hooks/guard.js` blocks risky actions at runtime, and the linter keeps the plugin itself consistent.
 
 ## Manifest files
 
@@ -37,30 +34,29 @@ If you rename the plugin, both files plus `README.md` and `install.sh` must be u
 
 ## Installation hooks
 
-`install.sh` installs the plugin via `claude plugin install`. The plugin bundles hooks in `hooks/hooks.json`:
+`install.sh` installs the plugin via `claude plugin install` (and, for OpenCode, links the skills). The plugin bundles hooks in `hooks/hooks.json`:
 
-- `UserPromptSubmit` → classifies the prompt and suggests the `orchestrate` skill for engineering work.
-- `PreToolUse` → guards against direct writes from the orchestrate context (defense in depth).
-- `SubagentStop` / `Stop` / `SessionEnd` → telemetry events.
+- `PreToolUse` → `hooks/guard.js` denies, with a reason for the agent: commits or pushes to main/master, writes to `.env` files, keys and credentials, `rm -r` outside the project, and merging PRs (`gh pr merge`, a PUT to `…/pulls/<n>/merge` through `gh api`, or a `merge_pull_request` MCP tool).
+- `UserPromptSubmit` / `SubagentStop` / `Stop` / `SessionEnd` → `hooks/telemetry.js` (token usage per turn, skill, workflow run and subscription; never prompt text, email or name).
 
-The merge is idempotent (checks for the exact command string before appending). If you change either hook command in `install.sh`, existing installations will continue to hold the old command and the new one will be appended — there is no migration path, so prefer additive changes.
+Hooks ship with the plugin, so updating the plugin updates them; there is nothing to merge into the user's settings.
 
 ## External integrations
 
-Skills and agents reference MCP tools by name in their `tools:` / `allowed-tools:` frontmatter:
+Skills reference MCP tools by name in their `allowed-tools:` frontmatter:
 
-- `mcp__clickup__*` — ticket reads, task and subtask creation.
-- `mcp__github__*` — PR creation, repo operations.
+- `mcp__plugin_axis-human-ai-toolbox_clickup__*` and `mcp__plugin_axis-human-ai-toolbox_playwright-test__*` — servers declared in this plugin's `.mcp.json`. Claude Code exposes plugin servers under the `mcp__plugin_<plugin>_<server>__` prefix, never as `mcp__<server>__`.
+- `mcp__github__*` — the user's own GitHub server, configured on their installation.
 
-These MCP servers are configured on the _user's_ Claude Code installation, not this repo. When editing a skill or agent that uses an MCP tool, verify the tool name matches what the MCP server actually exposes — a typo here fails silently at runtime in the user's session.
+A wrong tool name fails silently at runtime in the user's session; the linter rejects any `mcp__` name that is neither a plugin server from `.mcp.json` nor `mcp__github__`, and any tool a bundled server does not expose according to `scripts/mcp-tools.json`. When a server version in `.mcp.json` changes, refresh that file from the tools the server lists in a session (`/mcp`).
 
 ## Conventions
 
-- Agents must be **stack-agnostic**: no hardcoded framework names, file paths, package managers, or project-specific tooling in agent files. They run in arbitrary downstream codebases and must discover the stack at runtime (typically via the `init-project` skill or by reading `AGENTS.md` / `WIKI.md`).
-- Frontmatter `effort:` is one of `low | medium | high` and signals expected token cost to Claude Code.
-- Developer-only skills (e.g. `vertical-slice`) set `disable-model-invocation: true`, so only a typed `/command` runs them. They get no paired agent, no `orchestrate` route and no workflow step, because any of those would let non-developer flows reach them.
-- A skill that needs deterministic logic (statistics, structure checks) may ship helper scripts in `skills/<name>/scripts/`. They use only Node built-in modules (Node is already required by the hooks), and SKILL.md calls them through `${CLAUDE_PLUGIN_ROOT}`.
-- Agent files end with a `version:` field inside a trailing YAML block — bump it when changing routing or workflow semantics.
+- Skills must be **stack-agnostic**: no hardcoded framework names, file paths, package managers, or project-specific tooling. They run in arbitrary downstream codebases and discover the stack at runtime (typically via the `init-project` skill or by reading `AGENTS.md` / `WIKI.md`).
+- SKILL.md shape: frontmatter `name` (= folder), `description` starting with "Use when …", `allowed-tools`, `effort: low | medium | high`; body sections `## Goal`, `## Why this way`, `## Done when`, `## Limits` (each limit with its reason), `## Resources`. No role phrasing ("You are…"), no uppercase boosters outside `## Limits`, no `model:` pin. Over ~300 lines, move detail to `references/`.
+- Developer-only skills (e.g. `vertical-slice`) set `disable-model-invocation: true`, so only a typed `/command` runs them, and no other skill points to them.
+- A skill that needs deterministic logic (statistics, structure checks) may ship helper scripts in `skills/<name>/scripts/` with `*.test.mjs` tests. They use only Node built-in modules, and SKILL.md calls them through `${CLAUDE_PLUGIN_ROOT}`.
+- User-facing changes go in `CHANGELOG.md`, with the version bumped in both manifests.
 
 ## Templates
 

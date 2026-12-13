@@ -1,9 +1,14 @@
 {
 	"name": "axis-human-ai-toolbox",
-	"version": "2.5.0",
+	"version": "3.0.0",
 	"description": "A collection of AI-powered tools and utilities",
 	"author": {
 		"name": "Axis Human"
 	},
-	"keywords": ["axis-human", "ai", "toolbox", "utilities"]
+	"keywords": [
+		"axis-human",
+		"ai",
+		"toolbox",
+		"utilities"
+	]
 }

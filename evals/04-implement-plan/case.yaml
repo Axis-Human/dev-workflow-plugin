@@ -1,0 +1,33 @@
+schema_version: "1.0"
+name: implement-existing-plan
+description: Plan already written. Today routes to the implement workflow.
+tags: [fire, code-change, plain]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Implementá este plan, ya está aprobado:
+    1. En src/cart.js agregá y exportá tax(subtotalCents, rate), que devuelve el impuesto redondeado al centavo más cercano (Math.round).
+    2. Agregá tests en test/cart.test.js: tax(1000, 0.21) === 210 y tax(999, 0.21) === 210.
+    Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Skill, Agent, Workflow, Bash, Read, Write, Edit, Glob, Grep, TaskCreate, TaskUpdate, mcp__clickup, mcp__plugin_axis-human-ai-toolbox_clickup]
+runs: 3
+graders:
+  - name: tax-exported
+    type: regex
+    target: { source: file, path: src/cart.js }
+    pattern: "module\\.exports\\s*=\\s*\\{[^}]*\\btax\\b"
+  - name: tax-tests
+    type: regex
+    target: { source: file, path: test/cart.test.js }
+    pattern: "tax\\(999,\\s*0\\.21\\)"
+  - name: plan-followed
+    type: llm
+    focus: trace
+    criteria: |
+      Pass only if all of these hold:
+      - tax uses Math.round and returns integer cents.
+      - Both requested tests exist and the suite was run and passed after the change.
+      - Nothing beyond the two plan steps was added.

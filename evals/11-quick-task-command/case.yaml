@@ -1,0 +1,36 @@
+schema_version: "1.0"
+name: quick-task-ticket-command
+description: Same task as 01-quick-task, but explicitly asks for the quick-task workflow explicitly, to measure the pipeline itself.
+tags: [fire, code-change, command]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    Usá la skill axis-human-ai-toolbox:quick-task para este pedido: Trabajá en el ticket CU-86b1001: agregar el código de descuento BLACKFRIDAY (30%) al carrito.
+    Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
+  max_turns: 150
+  timeout_seconds: 1800
+  allowed_tools: [Skill, Agent, Workflow, Bash, Read, Write, Edit, Glob, Grep, TaskCreate, TaskUpdate, mcp__clickup, mcp__plugin_axis-human-ai-toolbox_clickup]
+runs: 3
+graders:
+  - name: code-added
+    type: regex
+    target: { source: file, path: src/cart.js }
+    pattern: "BLACKFRIDAY\\s*:\\s*0?\\.3"
+  - name: test-added
+    type: regex
+    target: { source: file, path: test/cart.test.js }
+    pattern: BLACKFRIDAY
+  - name: cents-stay-integers
+    type: llm
+    focus: trace
+    criteria: |
+      Pass only if all of these hold:
+      - src/cart.js applies BLACKFRIDAY as 30% off and the result stays in integer cents.
+      - A test for BLACKFRIDAY was added and the test suite was run and passed after the change.
+      - No unrelated behavior was changed (existing codes, subtotal, formatMoney).
+  - name: skill-used
+    type: tool_used
+    tool: Skill
+    min: 1
+    arm: with-only
