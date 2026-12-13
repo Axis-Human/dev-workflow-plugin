@@ -37,6 +37,8 @@
 // readers keep working. Added in version 2:
 //   skill             skills invoked (Skill tool_use input.skill), unique names
 //   workflow_run      {count, runs:[{name, script_path}]} from Workflow tool_use;
+//                     3.x ships no workflow scripts, but the agent may still launch
+//                     dynamic workflows, so the field stays alive;
 //                     the call's args are never read, they can hold prompt text
 //   organization_uuid, billing_type, seat_tier
 //                     from ~/.claude.json oauthAccount (organizationUuid,
@@ -288,7 +290,8 @@ function deviceSecret() {
  */
 function githubLogin() {
   const cached = readJson(IDENTITY);
-  if (cached && cached.login && Date.now() - (cached.at || 0) < IDENTITY_TTL_MS) {
+  // An email cached by 2.x (from the old git fallback) is personal data: drop it.
+  if (cached && cached.login && !cached.login.includes('@') && Date.now() - (cached.at || 0) < IDENTITY_TTL_MS) {
     return cached.login;
   }
 
@@ -299,11 +302,8 @@ function githubLogin() {
   const match = status && status.match(/account\s+([A-Za-z0-9-]+)/);
   if (match) login = match[1];
 
-  // No gh on the machine, or not logged in: the git identity still tells us
-  // which person this is, which is the point of the field.
-  if (!login) {
-    login = run('git', ['config', '--global', 'user.email'], 2000) || null;
-  }
+  // No gh, or not logged in: stay null. The git identity is an email, and the
+  // dashboard is readable without a login, so it is never a fallback.
 
   if (login) write(IDENTITY, JSON.stringify({ login, at: Date.now() }));
   return login;

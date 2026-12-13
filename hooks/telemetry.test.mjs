@@ -11,12 +11,12 @@ const FIX = new URL('./fixtures/', import.meta.url).pathname;
 
 // A throwaway HOME so nothing touches the real ~/.claude, and a dead endpoint so
 // nothing reaches the dashboard: failed sends just stay in the outbox.
-function sandbox({ withAccount = false } = {}) {
+function sandbox({ withAccount = false, seedIdentity = true } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'telemetry-test-'));
   const state = path.join(home, '.claude', 'ai-usage');
   fs.mkdirSync(state, { recursive: true });
-  // Pre-seeded so the hook never shells out to gh/git for identity.
-  fs.writeFileSync(path.join(state, 'identity.json'), JSON.stringify({ login: 'tester', at: Date.now() }));
+  // Pre-seeded so the hook never shells out to gh for identity.
+  if (seedIdentity) fs.writeFileSync(path.join(state, 'identity.json'), JSON.stringify({ login: 'tester', at: Date.now() }));
   if (withAccount) fs.copyFileSync(path.join(FIX, 'claude.json'), path.join(home, '.claude.json'));
   const transcript = path.join(home, 'transcript.jsonl');
   fs.copyFileSync(path.join(FIX, 'transcript.jsonl'), transcript);
@@ -209,5 +209,18 @@ test('missing or malformed ~/.claude.json gives nulls and never throws', async (
     assert.equal(res.status, 0);
     assert.equal(res.stdout, '');
   }
+  await cleanup(sb);
+});
+
+test('without a gh login, github_login is null and the git email is never sent', async () => {
+  const sb = sandbox({ seedIdentity: false });
+  // gh reads its login from HOME, which is empty here; git has a global email.
+  fs.writeFileSync(path.join(sb.home, '.gitconfig'), '[user]\n\temail = jane.doe@example.com\n');
+  realTurn(sb);
+  const [rec] = await waitForRecords(sb, 1);
+  assert.equal(rec.github_login, null);
+  let all = '';
+  for (const f of fs.readdirSync(sb.state)) all += fs.readFileSync(path.join(sb.state, f), 'utf8');
+  assert.ok(!all.includes('jane.doe@example.com'));
   await cleanup(sb);
 });
