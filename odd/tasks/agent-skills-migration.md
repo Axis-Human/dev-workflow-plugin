@@ -21,10 +21,11 @@ Assumptions: phase 0 baseline is the partial one in `evals/baselines/v2.5.0/`; t
 - T2 S2 delegated — done: scripts/lint-plugin.mjs + 16 tests + CI workflow
 - T3 S3 delegated — done: hooks/guard.js + 6 tests, registered as PreToolUse
 - T4 S4 delegated — done: 9 tests; schema_version 2, skill, workflow_run, organization_uuid, billing_type, seat_tier
-- T5 S5, S7 delegated in 4 disjoint skill groups (parallel units) — pending
-- T6 S6, S8 inline after T5 — pending
+- T5 S5, S7 delegated (4 parallel writers) — done: 2f550d0 wiki, a358272 product, 60d479b design+e2e, 612ee2c engineering+report-problem; lint 0 errors 0 warnings
+- T6 S6, S8 — 2f18858 removal + CLAUDE.md + install.sh + 3.0.0 + evals 11–14; README + CHANGELOG done (delegated, context backstop)
 
 ## Log
 
 - L1 2026-12-13 user: "Okey, ahora debemos implementar el plan de migracion del plugin https://claude.ai/artifact/192XFKT5Y269Y7HAGBQD83?sk=lWbDIyvWXnyBpJAvSZ_k0A Asegurate de hacerlo en su propia rama y no publicarlo a main."
 - L2 2026-12-13 user (earlier): no more benchmark runs ("Ya no quiero que corra mas, me costo tres limites de 5h diarios ayer").
+- L3 2026-12-13 checks after 2f18858: `node scripts/lint-plugin.mjs` 0 errors 0 warnings; `node --test` over scripts/hooks/skills 53 pass 0 fail. Eval exit criteria (score/cost vs baseline) not run, per L2.
