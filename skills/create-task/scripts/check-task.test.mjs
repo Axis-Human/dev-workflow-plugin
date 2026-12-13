@@ -129,7 +129,7 @@ Blocks billing.
 Investigate Stripe installments; deliver a findings document.
 `;
 
-const TASK = `# [TASK] Migrate CI to Node 22
+const TASK = `# [DevOps] Migrate CI to Node 22
 
 ## Objective
 Node 20 reaches end of life.
@@ -163,6 +163,11 @@ test("title prefix must match the type", () => {
   assert.ok(check("us_task_template.md", "US", US.replace("[US]", "[BUG]")).some((e) => e.includes("expected [US]")));
   assert.ok(check("us_task_template.md", "US", US.replace("# [US] ", "# ")).length > 0);
   assert.ok(check("us_task_template.md", "US", US.replace("[US] Export", "[US]Export")).length > 0);
+});
+
+test("a [TASK] title uses its area prefix", () => {
+  for (const area of ["FE", "BE", "DevOps"]) assert.deepEqual(check("task_task_template.md", "TASK", TASK.replace("[DevOps]", `[${area}]`)), []);
+  assert.ok(check("task_task_template.md", "TASK", TASK.replace("[DevOps]", "[TASK]")).some((e) => e.includes("[FE], [BE] or [DevOps]")));
 });
 
 test("missing, reordered, repeated and unknown headings fail", () => {

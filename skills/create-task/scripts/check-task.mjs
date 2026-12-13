@@ -4,7 +4,7 @@
  *
  * Compares the task with the template of its type (read at runtime, so a
  * template edit needs no code edit) and checks:
- *   - the title is `# [TYPE] text`, TYPE matching the template ([US] [BUG] [IMP] [TASK] [SPIKE])
+ *   - the title is `# [TYPE] text`, TYPE matching the template ([US] [BUG] [IMP] [SPIKE]; a [TASK] uses its area: [FE] [BE] [DevOps])
  *   - every `##` / `###` heading of the template, in the template's order; a
  *     heading the template marks with `*(…)*` (optional, conditional) may be left out
  *   - no heading the template does not have (except a closing "Open Questions")
@@ -32,6 +32,8 @@ export const EXIT_FAIL = 1;
 export const EXIT_USAGE = 2;
 
 const TYPES = { us: "US", bug: "BUG", imp: "IMP", task: "TASK", spike: "SPIKE" };
+// [TASK] tickets are titled by area, as task_task_template.md asks.
+const AREAS = ["FE", "BE", "DevOps"];
 const EXTRA_HEADINGS = ["Open Questions"];
 
 /** Type of a template from its file name, or null. */
@@ -91,7 +93,8 @@ export function checkTask(text, templateText, type) {
   const t = task.title && /^\[([A-Za-z/]+)\] (\S.*)$/.exec(task.title);
   if (!task.title) errors.push('missing title line "# [TYPE] text"');
   else if (!t) errors.push(`title must look like "# [${type}] text", got "${task.title}"`);
-  else if (t[1] !== type) errors.push(`title prefix is [${t[1]}], expected [${type}]`);
+  else if (type === "TASK" ? !AREAS.includes(t[1]) : t[1] !== type)
+    errors.push(`title prefix is [${t[1]}], expected ${type === "TASK" ? "[FE], [BE] or [DevOps]" : `[${type}]`}`);
 
   // Headings: the task's must be the template's, in order; annotated ones may be missing.
   const names = task.sections.map((s) => s.name);

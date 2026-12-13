@@ -20,7 +20,7 @@ Turn any raw input into a ClickUp ticket a developer can pick up without prior m
 
 ## Done when
 
-- The ticket title starts with its type in brackets, classified from the input or forced by `--type`. When two types are plausible, one line says why the chosen one fits.
+- The ticket title starts with its type in brackets, classified from the input or forced by `--type`; a `[TASK]` is titled with its area instead: `[FE]`, `[BE]` or `[DevOps]`. When two types are plausible, one line says why the chosen one fits.
 - The body follows the type's template (see `references/classification-and-template.md` for the types and where templates live), with every required field filled from the input or marked `⚠ MISSING: [what's missing]`.
 - Optional sections with nothing to say are omitted.
 - Acceptance criteria are functional and testable by a QA engineer independently ("works correctly" does not qualify).

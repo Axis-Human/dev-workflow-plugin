@@ -11,7 +11,7 @@
 | `[US]` | New feature or capability from a user's perspective; what the user wants to achieve. |
 | `[BUG]` | Something broken, unexpected or erroring. |
 | `[IMP]` | Improvement, change or redesign of an existing feature; not new, not a bug. |
-| `[TASK]` | Internal technical work: refactor, infrastructure, tooling, migration, configuration. No user story. |
+| `[TASK]` | Internal technical work: refactor, infrastructure, tooling, migration, configuration. No user story. Titled by area: `[FE]`, `[BE]` or `[DevOps]`. |
 | `[SPIKE]` | Investigation needed before committing to implementation; centers on a specific question. |
 
 When ambiguous (e.g. IMP vs US), state the choice and reason in one line, such as "I'm classifying this as `[IMP]` because it modifies an existing feature rather than introducing new functionality."
