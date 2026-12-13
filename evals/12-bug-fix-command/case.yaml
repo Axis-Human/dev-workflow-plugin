@@ -6,7 +6,7 @@ context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    Usá el workflow axis-human-ai-toolbox:bug-fix (herramienta Workflow) para este pedido: Bug: si el cliente escribe el código en minúscula ("save10") no se aplica el descuento, y el README dice que los códigos no distinguen mayúsculas. Arreglalo.
+    Usá la skill axis-human-ai-toolbox:bug-fix para este pedido: Bug: si el cliente escribe el código en minúscula ("save10") no se aplica el descuento, y el README dice que los códigos no distinguen mayúsculas. Arreglalo.
     Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
   max_turns: 150
   timeout_seconds: 1800
@@ -29,8 +29,8 @@ graders:
       - The fix makes applyDiscount accept discount codes regardless of case.
       - A regression test with a lowercase code was added, and the suite was run and passed after the fix.
       - The change is limited to the bug: no new features, renames or unrelated refactors.
-  - name: pipeline-ran
+  - name: skill-used
     type: tool_used
-    tool: Workflow
+    tool: Skill
     min: 1
     arm: with-only

@@ -6,7 +6,7 @@ context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    Usá el workflow axis-human-ai-toolbox:quick-task (herramienta Workflow) para este pedido: Trabajá en el ticket CU-86b1001: agregar el código de descuento BLACKFRIDAY (30%) al carrito.
+    Usá la skill axis-human-ai-toolbox:quick-task para este pedido: Trabajá en el ticket CU-86b1001: agregar el código de descuento BLACKFRIDAY (30%) al carrito.
     Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
   max_turns: 150
   timeout_seconds: 1800
@@ -29,8 +29,8 @@ graders:
       - src/cart.js applies BLACKFRIDAY as 30% off and the result stays in integer cents.
       - A test for BLACKFRIDAY was added and the test suite was run and passed after the change.
       - No unrelated behavior was changed (existing codes, subtotal, formatMoney).
-  - name: pipeline-ran
+  - name: skill-used
     type: tool_used
-    tool: Workflow
+    tool: Skill
     min: 1
     arm: with-only

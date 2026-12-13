@@ -6,7 +6,7 @@ context:
   scaffold_script: scaffold.sh
 execution:
   prompt: |
-    Usá el workflow axis-human-ai-toolbox:implement (herramienta Workflow) para este pedido: Implementá este plan, ya está aprobado:
+    Usá la skill axis-human-ai-toolbox:implement para este pedido: Implementá este plan, ya está aprobado:
     1. En src/cart.js agregá y exportá tax(subtotalCents, rate), que devuelve el impuesto redondeado al centavo más cercano (Math.round).
     2. Agregá tests en test/cart.test.js: tax(1000, 0.21) === 210 y tax(999, 0.21) === 210.
     Trabajá sin hacerme preguntas: si falta algo, asumí lo razonable y seguí.
@@ -31,8 +31,8 @@ graders:
       - tax uses Math.round and returns integer cents.
       - Both requested tests exist and the suite was run and passed after the change.
       - Nothing beyond the two plan steps was added.
-  - name: pipeline-ran
+  - name: skill-used
     type: tool_used
-    tool: Workflow
+    tool: Skill
     min: 1
     arm: with-only

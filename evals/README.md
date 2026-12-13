@@ -6,16 +6,16 @@ An eval suite for `claude plugin eval`. It measures how the toolbox behaves on t
 
 | Case | What it asks | What today's plugin does |
 |---|---|---|
-| `01-quick-task` | Add a discount code from a ClickUp ticket | quick-task workflow |
-| `02-bug-fix` | Fix lowercase discount codes | bug-fix workflow |
-| `03-refactor` | Move the discount table to its own module | refactor workflow |
-| `04-implement-plan` | Implement an approved two-step plan | implement workflow |
+| `01-quick-task` | Add a discount code from a ClickUp ticket | quick-task skill |
+| `02-bug-fix` | Fix lowercase discount codes | bug-fix skill |
+| `03-refactor` | Move the discount table to its own module | refactor skill |
+| `04-implement-plan` | Implement an approved two-step plan | implement skill |
 | `05-code-review` | Review uncommitted changes with a planted rounding bug | code-review skill |
 | `06-wiki-query` | Answer a question from the project wiki | wiki agent |
 | `07-fast-path` | A simple lookup that must not start a workflow or a sub-agent | answered directly |
-| `11`–`14` | The same tasks as `01`–`04`, asking for the workflow by name (`Usá el workflow axis-human-ai-toolbox:quick-task …`) | runs the workflow |
+| `11`–`14` | The same tasks as `01`–`04`, asking for the skill by name (`Usá la skill axis-human-ai-toolbox:quick-task …`) | loads that skill |
 
-Cases `01`–`07` use plain prompts, so they measure what a user gets without knowing the toolbox. Cases `11`–`14` (tag `command`) ask for each pipeline by name, so they measure the pipeline itself; `pipeline-ran` checks that the Workflow tool was actually used. Headless sessions only get the Workflow tool with `CLAUDE_CODE_WORKFLOWS=1`, which `run.sh` sets; without it every case is done by hand and the pipelines are never measured.
+Cases `01`–`07` use plain prompts, so they measure what a user gets without knowing the toolbox. Cases `11`–`14` (tag `command`) ask for each skill by name; `skill-used` checks that the Skill tool was used. Up to v2.5.0 these cases named a Workflow pipeline and checked the Workflow tool instead, so compare their scores and cost across that change, not their graders. `run.sh` still sets `CLAUDE_CODE_WORKFLOWS=1`, because headless sessions only get the Workflow tool with it and the agent may still launch a dynamic workflow.
 
 Every case starts from `fixtures/cart-app`, a small Node project with no dependencies, committed on `main` by `fixtures/setup.sh`. ClickUp calls are answered by the mocks in `mocks/clickup/`. `run.sh` sets `AI_TELEMETRY_URL` to an unreachable local address, so benchmark runs never reach the usage dashboard.
 
