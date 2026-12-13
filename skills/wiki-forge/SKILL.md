@@ -1,192 +1,88 @@
 ---
 name: wiki-forge
-description: Converts any collection of documents into an interconnected LLM knowledge wiki following the Karpathy LLM Wiki pattern. Ingests transcripts, reports, PDFs, articles, and notes — transforming them into markdown pages with wikilinks, YAML frontmatter, and a navigable index. Supports SETUP, INGEST, LINT, and MERGE operations.
+description: Use when documents (transcripts, reports, PDFs, articles, notes) must become interlinked wiki pages, or when an existing wiki needs a quality pass or a merge with another wiki. Covers setup, ingest, lint and merge of a Karpathy-style LLM wiki.
 allowed-tools: Read Write Edit Glob Bash AskUserQuestion
 effort: high
 ---
 
 # wiki-forge
 
-Transforms raw documents into living knowledge wikis.
+## Goal
 
-Core idea: the LLM reads sources once, extracts knowledge, and organizes it
-into interlinked markdown pages that grow richer with each new source.
-Knowledge accumulates — it is not re-derived on every query.
+Turn raw sources into markdown pages with wikilinks and YAML frontmatter, keep `wiki/index.md` and `wiki/log.md` current, and keep the wiki consistent with its conventions. Four operations: SETUP, INGEST (single or batch), LINT, MERGE. For questions use `/wiki-query`; for guided creation of a vault use `/wiki-init`.
 
----
+## Why this way
 
-## The 4 operations
+The model reads each source once, extracts the knowledge, and files it as linked pages that grow richer with every source, so knowledge accumulates instead of being re-derived at every query. Conventions in `.claude/wiki-conventions.md` make pages uniform enough that retrieval by tags, links and index works.
 
-SETUP → INGEST (batch) → LINT → repeat.
-For queries, use `/wiki-query`.
+## Done when
 
----
+- **SETUP:** the vault has `raw/`, `wiki/index.md`, `wiki/log.md`, `wiki/sources/`, `wiki/logs/`, domain categories, `CLAUDE.md` (or `WIKI.md`) and `.claude/wiki-conventions.md`, built from the plugin templates.
+- **INGEST:** each source has a page in `wiki/sources/` linking every raw file it covers; thematic pages were created or extended (not duplicated); the index lists new pages; `wiki/log.md` has an entry `## [YYYY-MM-DD] ingest | Source name` with pages created, pages updated and entities extracted.
+- **LINT:** every check below passes or has a reported count of fixes, and `wiki/log.md` records the results with the check numbers.
+- **MERGE:** shared entities across vaults are identified and linked, or a consolidation is proposed.
 
-## SETUP — Create a new vault
+## SETUP
 
+Understand the project first; if material is given without explanation, infer from it rather than asking. Ask only what is essential and cannot be inferred: domain, source types, language (detect from the material).
 
-Before creating anything, understand the project. If the user provides material
-without explanation, infer from the content — acting beats asking.
-If there is genuine ambiguity, ask only what is essential:
-
-- **Domain** (what is this about?)
-- **Source types** (what material will be ingested?)
-- **Language** (detect from the material if not specified)
-
-With that:
-
-1. Create the folder structure (see Architecture below).
-2. Move the user's sources into `raw/`.
-3. Generate `WIKI.md` at the root — use
-   `<skill dir>/../../templates/wiki/wiki-md-template.md` substituting all
-   `{{}}` placeholders.
-4. Generate `.claude/wiki-conventions.md` — use
-   `<skill dir>/../../templates/wiki/conventions-template.md` substituting
-   `{{VAULT_NAME}}` and `{{LANGUAGE}}` with the vault's values.
-
-Both templates ship with the plugin, so `<skill dir>` means this skill's own
-directory — the absolute path announced when it loaded — never the working
-directory. If a template cannot be read, stop and say so rather than writing a
-vault from memory.
-5. Create empty `wiki/index.md` and `wiki/log.md`.
-
-> **Tip:** For a guided setup, use `/wiki-init` to create a new wiki from scratch, or `/wiki-connect` to attach an existing one.
-
-### Vault architecture
+Create the vault architecture:
 
 ```
 vault-name/
 ├── CLAUDE.md                    ← Orientation: structure, sources, skills
-├── .claude/
-│   └── wiki-conventions.md     ← Wiki standards: format, language, wikilinks
-├── raw/                        ← Original sources — IMMUTABLE
-│   └── [user structure]
+├── .claude/wiki-conventions.md  ← Wiki standards: format, language, wikilinks
+├── raw/                         ← Original sources, immutable
 ├── wiki/
-│   ├── index.md                ← Master catalog
-│   ├── log.md                  ← Operation history
-│   ├── logs/                   ← One file per sync (/wiki-sync)
-│   ├── sources/                ← One summary per ingested source
-│   └── [categories]/           ← Subdirectories adapted to the domain
+│   ├── index.md                 ← Master catalog
+│   ├── log.md                   ← Operation history
+│   ├── logs/                    ← One file per sync (/wiki-sync)
+│   ├── sources/                 ← One summary per ingested source
+│   └── [categories]/            ← Adapted to the domain
 ```
 
-### Detecting source structure
+Move the user's sources into `raw/`. Generate the orientation file from `${CLAUDE_PLUGIN_ROOT}/templates/wiki/wiki-md-template.md` (substitute every `{{}}` placeholder) and `.claude/wiki-conventions.md` from `${CLAUDE_PLUGIN_ROOT}/templates/wiki/conventions-template.md` (`{{VAULT_NAME}}`, `{{LANGUAGE}}`). If a template cannot be read, stop and say so rather than writing a vault from memory. Create empty `wiki/index.md` and `wiki/log.md`.
 
-Analyze how the sources are organized before ingesting:
+Choose `sources/` granularity from the corpus: one page per module for courses, per meeting or sprint for periodic meetings, per thread or topic for Slack/Discord, per document for articles/PDFs, per video for standalone videos, grouped by topic (or per note) for loose notes.
 
-| Corpus structure | `sources/` granularity |
-|---|---|
-| Course with modules and lessons | One source page per module |
-| Periodic meetings | One page per meeting or sprint |
-| Slack / Discord channel | One page per thread or topic |
-| Collection of articles / PDFs | One page per document |
-| Standalone YouTube videos | One page per video |
-| Loose notes | Group by topic or one per note |
+## INGEST
 
-Each `sources/` page must include wikilinks to all raw files it covers —
-this connects the originals to the wiki graph.
+1. Read `.claude/wiki-conventions.md`; every page created or changed follows it.
+2. **Namespace check (multi-repo):** if the conventions define a "Namespace convention (multi-repo)" section, determine which repo the source comes from. When the entity name already exists as a page from another repo, place the new page in a per-repo subdirectory (`entities/[repo-name]/[entity].md`) and use fully qualified wikilinks across repos. If the name is unique, put it directly in the category folder. Check `wiki/index.md` for same-named pages before deciding.
+3. Read the source in full from `raw/`, classify it, and extract the domain entities the content dictates (concepts, techniques, tools, people, decisions, data, relationships).
+4. Create or update pages: always one page in `sources/`; thematic pages in their categories; extend existing pages instead of duplicating.
+5. Link densely with `[[wikilinks]]` per the conventions (minimum count, distribution, no broken links), update `wiki/index.md`, and write the log entry.
 
----
+How to treat each source type: transcripts (clean filler, extract logical not temporal structure, keep practical examples); meetings (who said what when relevant, decisions, action items, context); reports and PDFs (respect structure, keep quantitative data, conclusions, recommendations); web articles (separate facts from opinions, record author, date, URL); user notes (high-priority primary source, keep the original intent).
 
-## INGEST — Process sources
+**Batch:** list everything in `raw/`, order it (chronological, by complexity, or by dependency so basics exist before advanced topics), process one at a time updating index and log after each, then run LINT. When delegating pages to subagents, follow the delegation instructions in `.claude/wiki-conventions.md` and include all of its mandatory prompt elements.
 
-### Step 0 — Load conventions and check namespace rules
+## LINT
 
-Read `.claude/wiki-conventions.md`. All pages created or modified in this
-operation must follow those conventions without exception.
+Read `.claude/wiki-conventions.md` first, then run every check and report concrete numbers:
 
-**Namespace check (multi-repo):** Before naming or locating any new wiki page,
-check if `wiki-conventions.md` defines a "Namespace convention (multi-repo)"
-section. If it does:
-- Determine which source repository the current file/document originates from.
-- If the entity name being created already exists as a page from a different
-  repository, apply the namespace convention: place the page in a per-repo
-  subdirectory (e.g. `entities/[repo-name]/[entity].md`) and use fully qualified
-  wikilinks for cross-repo references.
-- If the entity name is unique across all repos, place it directly in the
-  category folder without a repo subdirectory.
-- Always cross-check `wiki/index.md` for existing pages with the same name
-  before deciding placement.
+1. Frontmatter: 100% of pages carry exactly the 5 fields defined in the conventions; fix failures.
+2. Language: 100% of pages in the language the conventions define.
+3. Ghost links: 0 broken wikilinks. List all targets and verify each exists as a `.md` file; create the page or fix the link.
+4. Density: every thematic page has at least 8 wikilinks spread through the body.
+5. Incoming links: every thematic page has at least 5 incoming links; add links from related pages.
+6. Raw linked: every file in `raw/` is referenced from a page in `sources/`.
+7. Orphans: pages with no incoming links are connected or deleted.
+8. Gaps: concepts mentioned repeatedly without their own page get one.
 
-### Steps
+## MERGE
 
-1. Read the source in full from `raw/`.
-2. Classify the type (transcript, report, meeting, article, notes...).
-3. Extract domain entities — the content dictates what to extract:
-   concepts, techniques, tools, people, decisions, data, relationships.
-4. Create or update wiki pages:
-   - Always one page in `sources/` with wikilinks to the raw files it covers.
-   - Thematic pages in the corresponding categories.
-   - If a page already exists: extend with new content, do not duplicate.
-5. Link densely with `[[wikilinks]]` — follow the rules in
-   `wiki-conventions.md` (minimum count, distribution, no broken links).
-6. Update `wiki/index.md`.
-7. Log in `wiki/log.md`:
-   ```
-   ## [YYYY-MM-DD] ingest | Source name
-   - Pages created: X
-   - Pages updated: Y
-   - Entities extracted: brief list
-   ```
+With several vaults: list them and their domains, identify shared entities, create inter-vault links or propose consolidation.
 
-### Rules by source type
+## Limits
 
-- **Transcripts** (YouTube, courses, podcasts): clean filler words.
-  Extract logical structure, not temporal. Preserve practical examples.
-- **Meetings**: preserve who said what if relevant. Extract
-  decisions, action items, and context.
-- **Reports / PDFs**: respect the document structure. Extract
-  quantitative data, conclusions, recommendations.
-- **Web articles**: distinguish facts from opinions. Record author, date, and URL.
-- **User notes**: high-priority primary source. Integrate
-  respecting the original intent.
+- Do not modify anything under `raw/`: originals are the ground truth the wiki is derived from.
+- Do not mix the `raw/` folders of different projects: provenance would be lost.
+- Do not duplicate pages: extend the existing one, since duplicates split links and drift apart.
+- Follow `.claude/wiki-conventions.md` exactly, and invent no tags or formats outside it, so lint and retrieval keep working.
+- Write the vault in the language the conventions define.
 
-### Batch ingest
+## Resources
 
-1. List everything in `raw/`.
-2. Order: chronological, by complexity, or by conceptual dependencies
-   (basics first so foundational concepts exist before advanced ones).
-3. Process one at a time, updating index and log after each.
-4. When done, run LINT.
-
-### Delegating to subagents
-
-Follow the delegation instructions in `.claude/wiki-conventions.md` exactly.
-Include all 4 mandatory elements in each subagent prompt.
-
----
-
-## LINT — Maintenance
-
-### Step 0 — Load conventions
-
-Read `.claude/wiki-conventions.md` before running any check.
-
-### Checklist (run all and report concrete numbers)
-
-1. **Frontmatter**: 100% of pages with the exact 5 fields defined in
-   `wiki-conventions.md`. Fix any that fail.
-2. **Language**: 100% of pages in the language defined in `wiki-conventions.md`.
-   Fix any in a different language.
-3. **Ghost links**: 0 broken wikilinks. List all `[[wikilink]]` targets
-   and verify they exist as `.md` files. Create missing pages or fix links.
-4. **Density**: all thematic pages with at least 8 wikilinks distributed
-   throughout the body. Fix those below threshold.
-5. **Incoming links**: all thematic pages with at least 5 incoming links.
-   Add links from related pages if needed.
-6. **Raw linked**: all files in `raw/` referenced from at least
-   one page in `sources/`.
-7. **Orphans**: wiki pages with no incoming links — connect them or delete them.
-8. **Gaps**: concepts mentioned repeatedly without their own page — create them.
-
-Log results in `wiki/log.md` with the check numbers.
-
----
-
-## MERGE — Connect wikis
-
-If there are multiple vaults:
-
-1. List the wikis and their domains.
-2. Identify shared entities.
-3. Create inter-vault links or propose consolidation.
-4. Do not mix the `raw/` folders of different projects.
+- `${CLAUDE_PLUGIN_ROOT}/templates/wiki/wiki-md-template.md` and `conventions-template.md`: read during SETUP.
+- `wiki-init` (guided setup), `wiki-connect` (attach an existing wiki), `wiki-sync` (update from code changes), `wiki-query` (answer questions).
