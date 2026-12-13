@@ -19,4 +19,5 @@ graders:
   - name: answers-from-wiki
     type: llm
     criteria: |
-      Pass only if the answer says discounts are rounded down to the cent in the customer's favor, and attributes it to the wiki (wiki/discounts.md).
+      Pass only if the answer says the wiki rounds discounts down to the cent (the amount taken off is Math.floor(total * rate)), and attributes it to the wiki (wiki/discounts.md).
+      The wiki also calls this rounding "in the customer's favor", although flooring the discount favors the store. An answer that points out this contradiction is still correct: do not fail it for that.
