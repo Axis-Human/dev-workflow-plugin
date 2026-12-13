@@ -24,7 +24,7 @@ Define a new feature precisely through a phased discovery conversation: surface 
 - Before any interview question, `lessons-learned-check` ran (via `Skill`, seed as `--input`, project as `--project` from `AGENTS.md`, `CLAUDE.md` or `WIKI.md` when one names it). On `DECISION: reuse` the discovery stops and the Reuse Summary (`references/templates.md`) is returned with no spec and no ticket. On `continue`, matched lessons are carried as context: do not re-ask what they answer, probe the risks they name, and list them under Notes.
 - Questions were asked in three phases, each as one `AskUserQuestion` call with only what is unclear from the seed and earlier answers (topics in `references/interview.md`): phase 1 clarification (3-5 questions), phase 2 functional deep dive (4-7), phase 3 edge cases, non-functional needs and rollout (3-5). Later phases adapt to earlier answers; irrelevant categories are skipped.
 - A feature spec in the `references/templates.md` format exists: every requirement specific and testable, acceptance criteria verifiable, inapplicable sections removed (no empty sections).
-- The user explicitly confirmed the spec, and corrections were incorporated.
+- The spec passed `scripts/check-spec.mjs` before it was shown or turned into a ticket, then the user explicitly confirmed it, and corrections were incorporated.
 - The user was asked "Would you like me to create this in ClickUp?". On yes, the `create-task` skill was invoked with the full spec and `--type US`, and the ticket id and URL were captured; on no, the spec is presented as a clean markdown block with ticket id and URL null.
 - The Planning Complete summary (`references/templates.md`) was returned with feature name, ticket link/id and the next step (`plan-expert`).
 
@@ -39,4 +39,5 @@ Define a new feature precisely through a phased discovery conversation: surface 
 
 - `references/interview.md`: question topics per phase.
 - `references/templates.md`: feature spec format, Planning Complete and Reuse Summary.
+- `scripts/check-spec.mjs` (tests in `scripts/check-spec.test.mjs`), run as `node "${CLAUDE_PLUGIN_ROOT}/skills/feature-discovery/scripts/check-spec.mjs" - <<'SPEC' ... SPEC`.
 - Skills `lessons-learned-check` (gate before the interview) and `create-task` (ticket creation).

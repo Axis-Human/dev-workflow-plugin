@@ -28,27 +28,7 @@ Decompose a task into 4-10 ordered subtasks detailed enough that any engineer ca
 
 **Decompose**: state the goal in one sentence (what is true when done). Include only the concerns that apply (backend/API, frontend/UI, database, auth, integrations, testing, infrastructure, documentation, security, performance). Order subtasks from foundational to dependent (data, logic, API, UI, tests, docs). Each has a clear imperative title with a single concern, is completable by one engineer, and fits the codebase scope. If the task is bigger than about 10 subtasks, say it should be split into separate tickets. Ambiguous details are written as `Clarify: <question>` instead of invented.
 
-**Template** (all eight sections in every subtask, `N/A` when nothing applies):
-
-```
-## Plan: <title>
-**Goal:** <one sentence>   **Scope:** <concern areas>   **Subtasks:** <count>
-
-### Subtask N — <imperative title>
-#### Context
-#### What to implement
-#### Where            (file paths, modules, layers)
-#### Acceptance criteria   (checkbox list, verifiable without asking)
-#### Out of scope
-#### Depends on       ("Subtask N — title" or "None")
-#### Technical notes  (edge cases, gotchas, prior art)
-#### Definition of done
-- [ ] Implementation satisfies all acceptance criteria above
-- [ ] Relevant unit or integration tests written and passing
-- [ ] No new lint, type, or build errors introduced
-- [ ] Code reviewed and approved by at least one teammate
-- [ ] Any new public API or behavior is documented
-```
+**Template**: every subtask follows `references/subtask-template.md` (all eight sections, `N/A` when nothing applies). Check the rendered plan with the script in Resources and fix every difference before showing it.
 
 Present the plan, ask whether it looks right and whether to create the subtasks, and wait.
 
@@ -59,7 +39,7 @@ Present the plan, ask whether it looks right and whether to create the subtasks,
 
 ## Done when
 
-- The user confirmed the plan.
+- The plan passed `scripts/check-plan.mjs` before it was shown, and the user confirmed it.
 - Every subtask has all eight sections and sits in scope for this repo.
 - Subtasks exist in ClickUp under the parent (or locally if declined), and the report lists each with its id and the parent ticket URL.
 
@@ -73,4 +53,6 @@ Present the plan, ask whether it looks right and whether to create the subtasks,
 
 ## Resources
 
+- `references/subtask-template.md`: the subtask template.
+- `scripts/check-plan.mjs` (tests in `scripts/check-plan.test.mjs`), run as `node "${CLAUDE_PLUGIN_ROOT}/skills/plan-expert/scripts/check-plan.mjs" - <<'PLAN' ... PLAN`.
 - Skills: create-task (parent ticket for description-only input), wiki-query (documented architecture), implement-task (consumes the plan), report-problem (ClickUp or MCP failure).
