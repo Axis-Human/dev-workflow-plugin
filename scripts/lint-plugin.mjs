@@ -50,12 +50,20 @@ const plugin = readJson('.claude-plugin/plugin.json');
 const market = readJson('.claude-plugin/marketplace.json');
 const mcp = readJson('.mcp.json');
 const servers = Object.keys(mcp?.mcpServers ?? {});
+// Tool names each bundled server exposes. A name that only matches the prefix fails silently at runtime,
+// so servers listed here are checked tool by tool; servers missing from the file get the prefix check only.
+const TOOLS_FILE = 'scripts/mcp-tools.json';
+const knownTools = readJson(TOOLS_FILE) ?? {};
+for (const s of Object.keys(knownTools))
+  if (!servers.includes(s)) report('error', path.join(root, TOOLS_FILE), 0, `lists tools for "${s}", which .mcp.json does not declare`);
 
 function checkTools(file, tools) {
   for (const t of tools.filter((t) => t.startsWith('mcp__'))) {
     if (EXTERNAL_MCP_PREFIXES.some((p) => t.startsWith(p))) continue;
-    const ok = plugin && servers.some((s) => t.startsWith(`mcp__plugin_${plugin.name}_${s}__`) && t.length > `mcp__plugin_${plugin.name}_${s}__`.length);
-    if (!ok) report('error', file, 0, `MCP tool "${t}" does not match a plugin server prefix (mcp__plugin_${plugin?.name}_<server>__<tool>) or an allowlisted external server`);
+    const server = plugin && servers.find((s) => t.startsWith(`mcp__plugin_${plugin.name}_${s}__`) && t.length > `mcp__plugin_${plugin.name}_${s}__`.length);
+    if (!server) report('error', file, 0, `MCP tool "${t}" does not match a plugin server prefix (mcp__plugin_${plugin?.name}_<server>__<tool>) or an allowlisted external server`);
+    else if (knownTools[server] && !knownTools[server].includes(t.slice(`mcp__plugin_${plugin.name}_${server}__`.length)))
+      report('error', file, 0, `MCP tool "${t}" is not exposed by "${server}" (see ${TOOLS_FILE})`);
   }
 }
 

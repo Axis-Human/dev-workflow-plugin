@@ -91,3 +91,11 @@ test('warning: long skill without references', () =>
   warns({ 'skills/demo/SKILL.md': GOOD_SKILL + 'x\n'.repeat(300) }, /300 lines/));
 test('warning: description without a trigger', () =>
   warns({ 'skills/demo/SKILL.md': GOOD_SKILL.replace(/description: .*/, 'description: Does things.') }, /does not say when/));
+
+test('error: a tool name its server does not expose, when the server has a tool list', () => {
+  const tools = { 'scripts/mcp-tools.json': JSON.stringify({ srv: ['tool'] }) };
+  assert.equal(lint(tools).code, 0);
+  fails({ ...tools, 'skills/demo/SKILL.md': GOOD_SKILL.replace('srv__tool', 'srv__toool') }, /error skills\/demo\/SKILL.md .*"mcp__plugin_demo-plugin_srv__toool".*not exposed by "srv"/);
+});
+test('error: tool list names a server that .mcp.json does not declare', () =>
+  fails({ 'scripts/mcp-tools.json': JSON.stringify({ srv: ['tool'], gone: ['x'] }) }, /error scripts\/mcp-tools.json .*"gone"/));
