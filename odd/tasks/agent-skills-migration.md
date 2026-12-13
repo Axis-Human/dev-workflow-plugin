@@ -20,7 +20,7 @@ Assumptions: phase 0 baseline is the partial one in `evals/baselines/v2.5.0/`; t
 - T1 S1 inline — done: clickup (15 tools) and playwright-test (32) renamed to the runtime prefix; 2 nonexistent playwright tools removed
 - T2 S2 delegated — done: scripts/lint-plugin.mjs + 16 tests + CI workflow
 - T3 S3 delegated — done: hooks/guard.js + 6 tests, registered as PreToolUse
-- T4 S4 delegated (parallel unit) — pending
+- T4 S4 delegated — done: 9 tests; schema_version 2, skill, workflow_run, organization_uuid, billing_type, seat_tier
 - T5 S5, S7 delegated in 4 disjoint skill groups (parallel units) — pending
 - T6 S6, S8 inline after T5 — pending
 
