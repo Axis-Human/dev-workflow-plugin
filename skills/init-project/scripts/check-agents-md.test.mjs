@@ -96,3 +96,7 @@ test("CLI: PASS, FAIL and usage exit codes", () => {
   assert.equal(run(["--template", TEMPLATE_PATH, "/no/such/file.md"]).status, 2);
   assert.equal(run(["--template", "/no/such/template.md", "-"], GOOD).status, 2);
 });
+
+test("a section holding only a nested comment is empty", () => {
+  assert.ok(checkAgentsMd(GOOD.replace("fullstack web-app", "<!<!-- a -->-- b -->"), TEMPLATE).some((e) => e.includes("is empty")));
+});

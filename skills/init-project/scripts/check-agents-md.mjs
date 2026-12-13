@@ -31,9 +31,18 @@ const MAX_REQUIRED_LEVEL = 2;
 /** `KEY=value` with a non-empty value, as a bullet or a code line. */
 const ENV_VALUE = /^\s*(?:[-*]\s*)?`?([A-Z][A-Z0-9_]*)`?\s*=\s*[^\s`]/;
 const COMMENT = /<!--[\s\S]*?-->/g;
+/** Removes HTML comments until none is left, so a nested one cannot leave a new "<!--" behind. */
+export const stripComments = (text, keep = () => "") => {
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(COMMENT, keep);
+  } while (text !== prev);
+  return text;
+};
 
 const norm = (s) => s.replace(/️/g, "").replace(/\s+/g, " ").trim();
-const visible = (text) => text.replace(COMMENT, "").trim();
+const visible = (text) => stripComments(text).trim();
 
 /** Inner text of the first fenced block of the template file. */
 export function fencedBlock(md) {

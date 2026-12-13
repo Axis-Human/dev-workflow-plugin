@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { checkReadme, fencedBlock } from "./check-readme.mjs";
+import { checkReadme, fencedBlock, stripComments } from "./check-readme.mjs";
 
 const TEMPLATE_PATH = fileURLToPath(
   new URL("../references/readme-template.md", import.meta.url),
@@ -14,8 +14,7 @@ const TEMPLATE = readFileSync(TEMPLATE_PATH, "utf8");
 
 // A filled README built from the real template: no logo, comments dropped,
 // every placeholder replaced by a value, the optional step 4 removed.
-const GOOD = fencedBlock(TEMPLATE)
-  .replace(/<!--[\s\S]*?-->/g, "")
+const GOOD = stripComments(fencedBlock(TEMPLATE))
   .split("\n")
   .filter((l) => !l.includes("<img") && !/^4\. *$/.test(l))
   .join("\n")
@@ -100,4 +99,9 @@ test("CLI: PASS, FAIL and usage exit codes", () => {
   assert.equal(run(["-"]).status, 2);
   assert.equal(run(["--template", TEMPLATE_PATH, "/no/such/file.md"]).status, 2);
   assert.equal(run(["--template", "/no/such/template.md", "-"], GOOD).status, 2);
+});
+
+test("a section holding only a nested comment is empty", () => {
+  const section = GOOD.split(/\n(?=#{2,4} )/).find((s) => s.startsWith("#### Prerequisites"));
+  assert.ok(checkReadme(GOOD.replace(section, "#### Prerequisites\n\n<!<!-- a -->-- b -->\n"), TEMPLATE).some((e) => e.includes("empty")));
 });

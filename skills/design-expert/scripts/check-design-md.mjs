@@ -36,9 +36,18 @@ const FREE_CHILDREN = ["Component Library Details"];
 const COLOR_SECTION = "Color System";
 const RULES_SECTION = "Rules for AI Agents";
 const COMMENT = /<!--[\s\S]*?-->/g;
+/** Removes HTML comments until none is left, so a nested one cannot leave a new "<!--" behind. */
+export const stripComments = (text, keep = () => "") => {
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(COMMENT, keep);
+  } while (text !== prev);
+  return text;
+};
 
 const norm = (s) => s.replace(/️/g, "").replace(/\s+/g, " ").trim();
-const visible = (text) => text.replace(COMMENT, "").trim();
+const visible = (text) => stripComments(text).trim();
 
 /** Inner text of the first fenced block of the template file. */
 export function fencedBlock(md) {

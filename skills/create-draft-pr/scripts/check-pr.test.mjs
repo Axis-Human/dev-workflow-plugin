@@ -110,3 +110,7 @@ test("CLI: usage errors exit 2", () => {
   assert.equal(run(["--template", TEMPLATE_PATH, "/nonexistent/pr.md"], "").status, 2);
   assert.equal(run(["--bogus", "--template", TEMPLATE_PATH, "-"], GOOD).status, 2);
 });
+
+test("a nested comment does not pass as content", () => {
+  assert.ok(check(GOOD.replace("No UI changes in this PR.", "<!<!-- a -->-- b -->")).length > 0);
+});

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { checkDesignMd, fencedBlock } from "./check-design-md.mjs";
+import { checkDesignMd, fencedBlock, stripComments } from "./check-design-md.mjs";
 
 const TEMPLATE_PATH = fileURLToPath(
   new URL("../references/design-md-template.md", import.meta.url),
@@ -14,8 +14,7 @@ const TEMPLATE = readFileSync(TEMPLATE_PATH, "utf8");
 
 // A filled DESIGN.md built from the real template: comments dropped, table
 // placeholders replaced by values, empty bullets and empty sections filled.
-const GOOD = fencedBlock(TEMPLATE)
-  .replace(/<!--[\s\S]*?-->/g, "")
+const GOOD = stripComments(fencedBlock(TEMPLATE))
   .replaceAll("`#...`", "`#2563eb`")
   .split("\n")
   .filter((l) => !l.startsWith("| ... |"))
@@ -103,4 +102,8 @@ test("CLI: PASS, FAIL and usage exit codes", () => {
   assert.equal(run(["-"]).status, 2);
   assert.equal(run(["--template", TEMPLATE_PATH, "/no/such/file.md"]).status, 2);
   assert.equal(run(["--template", "/no/such/template.md", "-"], GOOD).status, 2);
+});
+
+test("a section holding only a nested comment is empty", () => {
+  assert.ok(checkDesignMd(GOOD.replace("### Container\n\nNot configured.", "### Container\n\n<!<!-- a -->-- b -->"), TEMPLATE).some((e) => e.includes("is empty")));
 });

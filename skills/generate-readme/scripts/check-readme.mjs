@@ -34,6 +34,15 @@ const VERBATIM = ["Contribution", "Contact"];
 /** The one section that holds the commands table. */
 const COMMANDS = "Useful Commands";
 const COMMENT = /<!--[\s\S]*?-->/g;
+/** Removes HTML comments until none is left, so a nested one cannot leave a new "<!--" behind. */
+export const stripComments = (text, keep = () => "") => {
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(COMMENT, keep);
+  } while (text !== prev);
+  return text;
+};
 /** `<placeholder>`: any angle-bracket token that is not a real HTML tag of the template. */
 const PLACEHOLDER = /<(?!\/?(?:div|h3|a|span|img|br)[\s>/])[^<>\n]+>/g;
 const HAS_PLACEHOLDER = new RegExp(PLACEHOLDER.source);
@@ -43,7 +52,7 @@ const norm = (s) => s.replace(/️/g, "").replace(/\s+/g, " ").trim();
 const bare = (s) => norm(s).replace(/^[^\p{L}\p{N}]+/u, "");
 /** Drops comments except the TODO markers the skill leaves for missing data. */
 const visible = (text) =>
-  text.replace(COMMENT, (c) => (/TODO/.test(c) ? c : "")).trim();
+  stripComments(text, (c) => (/TODO/.test(c) ? c : "")).trim();
 /** GitHub's anchor for a heading: lowercase, symbols removed, spaces to hyphens. */
 const slug = (title) =>
   norm(title).toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/ /g, "-");
@@ -157,7 +166,7 @@ export function checkReadme(docText, templateText) {
   tplSecs.forEach((t, ti) => {
     if (!VERBATIM.includes(bare(t.title)) || !matched.has(ti)) return;
     const have = subtree(doc, matched.get(ti)).split("\n").map(norm);
-    for (const line of subtree(tplSecs, ti).replace(COMMENT, "").split("\n").map(norm)) {
+    for (const line of stripComments(subtree(tplSecs, ti)).split("\n").map(norm)) {
       if (!line) continue;
       if (HAS_PLACEHOLDER.test(line)) {
         const label = /^[^:<]+:/.exec(line)?.[0];
@@ -183,7 +192,7 @@ export function checkReadme(docText, templateText) {
   }
 
   // Leftovers.
-  const cleanTpl = tplText.replace(COMMENT, "");
+  const cleanTpl = stripComments(tplText);
   for (const p of new Set(cleanTpl.match(PLACEHOLDER) ?? []))
     if (docText.includes(p)) errors.push(`placeholder ${p} left behind`);
   const tplComments = new Set((tplText.match(COMMENT) ?? []).map(norm));

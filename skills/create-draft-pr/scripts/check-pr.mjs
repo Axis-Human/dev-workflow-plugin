@@ -72,8 +72,16 @@ function withoutCode(lines) {
 }
 
 /** Section text without HTML comments, except the TBD marker. */
-const content = (lines) =>
-  lines.join("\n").replace(/<!--[\s\S]*?-->/g, (c) => (c.replace(/\s+/g, " ") === TBD ? TBD : ""));
+const content = (lines) => {
+  // Repeat until stable, so removing one comment cannot leave a new "<!--" behind.
+  let text = lines.join("\n");
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, (c) => (c.replace(/\s+/g, " ") === TBD ? TBD : ""));
+  } while (text !== prev);
+  return text;
+};
 
 /**
  * @param {{ prText: string, templateText: string }} input
