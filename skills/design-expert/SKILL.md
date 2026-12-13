@@ -1,7 +1,7 @@
 ---
 name: design-expert
 description: Use when starting UI work on an unfamiliar codebase, or when DESIGN.md is missing or stale. Scans the project for design information (theme, brand colors, typography, spacing, design system, component patterns, dark mode) and writes DESIGN.md to guide future UI/UX work.
-allowed-tools: Glob Read Grep Write AskUserQuestion
+allowed-tools: Glob Read Grep Write AskUserQuestion Bash
 effort: medium
 ---
 
@@ -21,6 +21,7 @@ Stacks differ a lot. Tailwind and CSS-variable projects keep tokens in config; L
 
 - `DESIGN.md` exists at the project root with every section of the template populated from values read in the code. A section the project genuinely lacks says "Not configured".
 - Colors are normalized (lowercase hex) before grouping, and duplicates and near-duplicates (`#2e587f` vs `#2d5880`) are reported explicitly.
+- The content passed `check-design-md.mjs` before `DESIGN.md` was written (sections, tables, lowercase hex, no placeholders); every difference it listed was fixed.
 - If `DESIGN.md` already existed, it was compared with a fresh scan: stale values replaced, gaps filled, hand-written context kept, and the changelog reported.
 - The final message names the detected styling approach, component library and tokens documented, the sections left "Not configured", and any ambiguity (for example colors defined in both a config and a CSS file).
 
@@ -41,3 +42,4 @@ Stacks differ a lot. Tailwind and CSS-variable projects keep tokens in config; L
 
 - `references/discovery-and-extraction.md`: read when scanning; file patterns per stack and what to extract (colors, typography, spacing, visual tokens, library config, dark mode, component patterns).
 - `references/design-md-template.md`: read when writing; the DESIGN.md structure to fill and the changelog format for updates.
+- `scripts/check-design-md.mjs` (tests in `scripts/check-design-md.test.mjs`): checks the structure of the DESIGN.md against the template, run as `node "${CLAUDE_PLUGIN_ROOT}/skills/design-expert/scripts/check-design-md.mjs" --template "${CLAUDE_PLUGIN_ROOT}/skills/design-expert/references/design-md-template.md" - <<'DOC' ... DOC`; it prints `PASS` or one line per difference.
