@@ -79,6 +79,10 @@ test('guard 3: rm -rf outside the project', () => {
 test('guard 4: PR merge', () => {
   blocks(bash('gh pr merge 12 --squash', tmp));
   blocks({ tool_name: 'mcp__github__merge_pull_request', tool_input: {}, cwd: tmp });
+  blocks(bash('gh api -X PUT repos/o/r/pulls/37/merge', tmp));
+  blocks(bash('gh api --method PUT /repos/o/r/pulls/37/merge -f merge_method=squash', tmp));
+  passes(bash('gh api repos/o/r/pulls/37', tmp));
+  passes(bash('gh api repos/o/r/pulls/37/merge', tmp));
   passes(bash('gh pr view 12', tmp));
   passes({ tool_name: 'mcp__github__create_pull_request', tool_input: {}, cwd: tmp });
 });

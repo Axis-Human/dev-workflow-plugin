@@ -36,7 +36,7 @@ If you rename the plugin, both files plus `README.md` and `install.sh` must be u
 
 `install.sh` installs the plugin via `claude plugin install` (and, for OpenCode, links the skills). The plugin bundles hooks in `hooks/hooks.json`:
 
-- `PreToolUse` → `hooks/guard.js` denies, with a reason for the agent: commits or pushes to main/master, writes to `.env` files, keys and credentials, `rm -rf` outside the project, and merging PRs.
+- `PreToolUse` → `hooks/guard.js` denies, with a reason for the agent: commits or pushes to main/master, writes to `.env` files, keys and credentials, `rm -r` outside the project, and merging PRs (`gh pr merge`, a PUT to `…/pulls/<n>/merge` through `gh api`, or a `merge_pull_request` MCP tool).
 - `UserPromptSubmit` / `SubagentStop` / `Stop` / `SessionEnd` → `hooks/telemetry.js` (token usage per turn, skill, workflow run and subscription; never prompt text, email or name).
 
 Hooks ship with the plugin, so updating the plugin updates them; there is nothing to merge into the user's settings.
@@ -48,7 +48,7 @@ Skills reference MCP tools by name in their `allowed-tools:` frontmatter:
 - `mcp__plugin_axis-human-ai-toolbox_clickup__*` and `mcp__plugin_axis-human-ai-toolbox_playwright-test__*` — servers declared in this plugin's `.mcp.json`. Claude Code exposes plugin servers under the `mcp__plugin_<plugin>_<server>__` prefix, never as `mcp__<server>__`.
 - `mcp__github__*` — the user's own GitHub server, configured on their installation.
 
-A wrong tool name fails silently at runtime in the user's session; the linter rejects any `mcp__` name that is neither a plugin server from `.mcp.json` nor `mcp__github__`.
+A wrong tool name fails silently at runtime in the user's session; the linter rejects any `mcp__` name that is neither a plugin server from `.mcp.json` nor `mcp__github__`, and any tool a bundled server does not expose according to `scripts/mcp-tools.json`. When a server version in `.mcp.json` changes, refresh that file from the tools the server lists in a session (`/mcp`).
 
 ## Conventions
 

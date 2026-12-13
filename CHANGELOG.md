@@ -13,7 +13,7 @@ Versions before 3.0.0 are in the git history.
 
 ### Added
 
-- `PreToolUse` guard (`hooks/guard.js`) that blocks commits or pushes to main/master, writes to `.env` files, keys and credentials, `rm -rf` outside the project, and PR merges, returning the reason to the agent.
+- `PreToolUse` guard (`hooks/guard.js`) that blocks commits or pushes to main/master, writes to `.env` files, keys and credentials, `rm -r` outside the project, and PR merges (including a PUT to `…/pulls/<n>/merge` through `gh api`), returning the reason to the agent.
 - `scripts/lint-plugin.mjs` and a GitHub Actions CI running the linter and unit tests.
 - Skills: `bug-fix`, `tests-first`, `feature-discovery`, `e2e-tests`, `report-problem`, `quick-task`, `implement`, `refactor`.
 - Telemetry fields `skill`, `workflow_run`, `organization_uuid`, `billing_type` and `seat_tier`, with `schema_version` 2 (older records read as version 1). Never email or name.

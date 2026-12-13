@@ -189,7 +189,7 @@ function closeAgent(input) {
     kind: 'agent',
     ...context(input, readJson(markerPath(input))),
     agent_id: input.agent_id || null,
-    // Plugin-namespaced, e.g. "axis-human-ai-toolbox:implement-task-agent".
+    // The sub-agent type, e.g. "Explore"; plugin agents are namespaced "<plugin>:<agent>".
     agent_type: input.agent_type || null,
     ended_at: new Date().toISOString(),
     transcript_path: input.agent_transcript_path || null,
