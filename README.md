@@ -72,7 +72,7 @@ Skills are invoked with a `/` command, or picked by the agent on its own from th
 
 Declared in `hooks/hooks.json`; they ship with the plugin, so updating the plugin updates them.
 
-- **`PreToolUse` guard** (`hooks/guard.js`) denies the action and returns the reason to the agent for: commits or pushes to `main`/`master`, writes to `.env` files, keys and credentials, `rm -rf` outside the project, and merging PRs. These are hard to undo or leak secrets, so they are blocked at runtime rather than asked nicely in a prompt.
+- **`PreToolUse` guard** (`hooks/guard.js`) denies the action and returns the reason to the agent for: commits or pushes to `main`/`master`, writes to `.env` files, keys and credentials, `rm -r` outside the project, and merging PRs. It looks through `sudo`/`env`/`nohup` prefixes, `cp`/`mv`/`install`/`ln` into secret files, and a `git switch main` earlier in the same command. These are hard to undo or leak secrets, so they are blocked at runtime rather than asked nicely in a prompt. Known limits: it does not unwrap `bash -c "…"` or subshells, wrapper flags that take a value (`sudo -u root …`), or `git -C <dir>` (it checks the branch of the working directory), and any `rm -r` on `~` or `$HOME` is denied, even inside a project under home.
 - **Telemetry** (`hooks/telemetry.js`, on `UserPromptSubmit`, `SubagentStop`, `Stop`, `SessionEnd`) reports what each turn cost. See [Usage telemetry](#usage-telemetry).
 
 ### Checks

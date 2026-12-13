@@ -71,7 +71,9 @@ test('guard 3: rm -rf outside the project', () => {
   blocks(bash('rm -rf /', tmp));
   passes(bash('rm -rf node_modules', tmp));
   passes(bash(`rm -rf ${tmp}/build`, tmp));
-  passes(bash('rm -r /etc/foo', tmp));
+  blocks(bash('rm -r ~/foo', tmp));
+  blocks(bash('sudo rm -rf ~/foo', tmp));
+  passes(bash('rm /etc/foo', tmp));
 });
 
 test('guard 4: PR merge', () => {
@@ -86,4 +88,18 @@ test('invalid JSON allows with a stderr line', () => {
   assert.equal(r.status, 0);
   assert.equal(r.stdout, '');
   assert.ok(r.stderr.length > 0);
+});
+
+test('wrappers, copies and a switch earlier in the command do not slip through', () => {
+  blocks(bash('sudo git push origin main', onFeature));
+  blocks(bash('env FOO=1 git push origin main', onFeature));
+  blocks(bash('FOO=1 nohup git push origin main', onFeature));
+  blocks(bash('cp /tmp/x .env', tmp));
+  blocks(bash('mv -f secrets.txt ~/.npmrc', tmp));
+  blocks(bash('install -m 600 key id_rsa', tmp));
+  blocks(bash('git switch main && git commit -m x', onFeature));
+  blocks(bash('git checkout master; git push', onFeature));
+  passes(bash('cp .env.example .env.sample', tmp));
+  passes(bash('git switch -c feat/y && git commit -m x', onFeature));
+  passes(bash('git checkout main -- file.txt && git commit -m x', onFeature));
 });

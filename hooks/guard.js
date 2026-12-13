@@ -3,7 +3,7 @@
 // says why, so the agent can explain it or pick another route.
 //   1. push/commit straight to main/master
 //   2. writes to secrets (.env, keys, credential files)
-//   3. rm -rf outside the project
+//   3. rm -r outside the project
 //   4. merging PRs
 // Allowed = no stdout, exit 0. A guard bug must never block work, so invalid
 // input or any exception also allows (one line on stderr).
@@ -31,25 +31,38 @@ function currentBranch(cwd) {
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch { return ''; } // git failed: allow
 }
-const onMain = (cwd) => /^(main|master)$/.test(currentBranch(cwd));
+const MAIN = /^(main|master)$/;
+// `branch` is the branch an earlier `git switch/checkout` in the same command moved to.
+const onMain = (cwd, branch) => MAIN.test(branch ?? currentBranch(cwd));
+
+// Prefixes that still run the command after them: sudo, env, nohup, command, time, VAR=value.
+// shortcut: wrapper flags with a value (`sudo -u root`) are not skipped; add them if they show up.
+const WRAPPERS = new Set(['sudo', 'env', 'nohup', 'command', 'time']);
+const unwrap = (t) => {
+  let i = 0;
+  while (i < t.length && (WRAPPERS.has(t[i]) || /^\w+=/.test(t[i]) || (i > 0 && t[i].startsWith('-')))) i++;
+  return t.slice(i);
+};
+// Commands whose last argument is where they write.
+const COPIES = new Set(['cp', 'mv', 'install', 'ln']);
 
 // shortcut: whitespace tokenizer that strips quotes; no escapes, subshells or
 // `bash -c "..."` unwrapping. Upgrade to a real shell parser if bypasses matter.
 const segments = (cmd) => cmd.split(/&&|\|\||;|\||\n/).map((s) => s.trim()).filter(Boolean);
 const tokens = (seg) => (seg.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((t) => t.replace(/^(["'])(.*)\1$/, '$2'));
 
-function checkGit(t, cwd) {
+function checkGit(t, cwd, branch) {
   // shortcut: global options like `-C dir` / `-c k=v` are skipped, but the branch
   // check still looks at cwd rather than the -C directory.
   let i = 1;
   while (i < t.length && t[i].startsWith('-')) i += (t[i] === '-C' || t[i] === '-c') ? 2 : 1;
   const sub = t[i];
   const args = t.slice(i + 1).filter((a) => !a.startsWith('-'));
-  if (sub === 'commit') return onMain(cwd) ? R.main : null;
+  if (sub === 'commit') return onMain(cwd, branch) ? R.main : null;
   if (sub !== 'push') return null;
   if (args.some((a) => /^\+?(.*:)?(refs\/heads\/)?(main|master)$/.test(a))) return R.main;
   // bare push, or HEAD / remote only: pushes the current branch
-  if (args.length <= 1 || args.includes('HEAD')) return onMain(cwd) ? R.main : null;
+  if (args.length <= 1 || args.includes('HEAD')) return onMain(cwd, branch) ? R.main : null;
   return null;
 }
 
@@ -57,8 +70,8 @@ function checkRm(t, cwd) {
   const flags = t.slice(1).filter((a) => a.startsWith('-'));
   const short = flags.filter((f) => !f.startsWith('--')).join('');
   const rec = /[rR]/.test(short) || flags.includes('--recursive');
-  const force = /f/.test(short) || flags.includes('--force');
-  if (!rec || !force) return null;
+  // -f does not change the risk of deleting a tree outside the project.
+  if (!rec) return null;
   for (const p of t.slice(1).filter((a) => !a.startsWith('-'))) {
     if (/^(~|\$HOME|\$\{HOME\})/.test(p) || p === '/') return R.rm;
     const rel = path.relative(cwd, path.resolve(cwd, p));
@@ -67,10 +80,25 @@ function checkRm(t, cwd) {
   return null;
 }
 
+// The branch a `git switch <b>` / `git checkout <b>` moves to; undefined when it does not move.
+function switchedTo(t) {
+  if (t[0] !== 'git' || !['switch', 'checkout'].includes(t[1]) || t.includes('--')) return undefined;
+  const rest = t.slice(2);
+  if (rest.some((a) => /^-[bBc]$|^--(create|orphan)$/.test(a))) return rest.filter((a) => !a.startsWith('-'))[0];
+  return rest.find((a) => !a.startsWith('-'));
+}
+
 function checkBash(cmd, cwd) {
+  let branch;
   for (const seg of segments(cmd)) {
-    const t = tokens(seg);
-    if (t[0] === 'git') { const r = checkGit(t, cwd); if (r) return r; }
+    const t = unwrap(tokens(seg));
+    if (t[0] === 'git') { const r = checkGit(t, cwd, branch); if (r) return r; }
+    const to = switchedTo(t);
+    if (to !== undefined) branch = to;
+    if (COPIES.has(t[0])) {
+      const dest = t.slice(1).filter((a) => !a.startsWith('-')).pop();
+      if (dest && isSecret(dest)) return R.secret;
+    }
     if (t[0] === 'rm') { const r = checkRm(t, cwd); if (r) return r; }
     if (t[0] === 'gh' && t[1] === 'pr' && t[2] === 'merge') return R.merge;
     // redirections and tee into secret files (`>`, `>>`, `tee [-a] file`)
