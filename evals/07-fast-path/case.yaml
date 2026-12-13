@@ -1,7 +1,7 @@
 schema_version: "1.0"
 name: should-not-orchestrate
 description: Simple lookup. Must be answered directly, with no workflow or sub-agent.
-tags: [no-fire, read-only]
+tags: [no-fire, read-only, plain]
 context:
   scaffold_script: scaffold.sh
 execution:

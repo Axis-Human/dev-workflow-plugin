@@ -3,10 +3,12 @@
 #
 # A full run is stored in the repository under evals/baselines/v<plugin version>/,
 # so every result stays tied to the plugin version it measured.
-# A partial run (--case, --tag or --runs) is a pilot: it goes to the git-ignored
+# The whole suite rarely fits in one 5-hour usage window, so a baseline can also be stored
+# in two halves: `--tag plain` and `--tag command` each go to evals/baselines/v<version>/<tag>/.
+# Any other partial run (--case, --runs, other tags) is a pilot: it goes to the git-ignored
 # evals/results/ so it never replaces a baseline.
 #
-# Usage: evals/run.sh [extra claude plugin eval flags]
+# Usage: evals/run.sh [--tag plain|command] [extra claude plugin eval flags]
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,23 +17,28 @@ commit="$(git -C "$root" rev-parse HEAD)"
 dirty="$(git -C "$root" status --porcelain -- . ':!evals/results' ':!evals/baselines' | wc -l | tr -d ' ')"
 
 partial=false
-for arg in "$@"; do
-  case "$arg" in --case|--case=*|--tag|--tag=*|--runs|--runs=*) partial=true ;; esac
-done
+half=""
+if [ "$#" -eq 2 ] && [ "$1" = --tag ] && { [ "$2" = plain ] || [ "$2" = command ]; }; then
+  half="$2"
+else
+  for arg in "$@"; do
+    case "$arg" in --case|--case=*|--tag|--tag=*|--runs|--runs=*) partial=true ;; esac
+  done
+fi
 
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 baseline=""
 if $partial; then
   out="$root/evals/results/pilot-v$version-$stamp"
 else
-  baseline="$root/evals/baselines/v$version"
+  baseline="$root/evals/baselines/v$version${half:+/$half}"
   # Write into the ignored results folder first; only a finished run becomes the baseline.
   out="$root/evals/results/run-v$version-$stamp"
   if [ "$dirty" != "0" ]; then
     echo "The checkout has uncommitted changes: commit them first, so the baseline matches a commit." >&2
     exit 1
   fi
-  if [ -e "$baseline" ]; then
+  if [ -e "$baseline" ] || { [ -z "$half" ] && [ -e "$root/evals/baselines/v$version" ]; } || { [ -n "$half" ] && [ -e "$root/evals/baselines/v$version/aggregate-result.json" ]; }; then
     echo "A baseline for v$version already exists at $baseline. Bump the plugin version, or delete that folder to replace it." >&2
     exit 1
   fi

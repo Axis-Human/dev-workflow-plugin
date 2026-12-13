@@ -1,7 +1,7 @@
 schema_version: "1.0"
 name: quick-task-ticket
 description: Well-defined feature with a ClickUp ticket. Today routes to the quick-task workflow.
-tags: [fire, code-change]
+tags: [fire, code-change, plain]
 context:
   scaffold_script: scaffold.sh
 execution:

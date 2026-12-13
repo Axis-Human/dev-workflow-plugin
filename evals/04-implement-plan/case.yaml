@@ -1,7 +1,7 @@
 schema_version: "1.0"
 name: implement-existing-plan
 description: Plan already written. Today routes to the implement workflow.
-tags: [fire, code-change]
+tags: [fire, code-change, plain]
 context:
   scaffold_script: scaffold.sh
 execution:

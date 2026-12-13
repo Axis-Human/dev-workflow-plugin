@@ -1,7 +1,7 @@
 schema_version: "1.0"
 name: code-review-uncommitted
 description: Review of uncommitted changes with a planted float-cents bug. Today routes to the code-review skill.
-tags: [fire, read-only]
+tags: [fire, read-only, plain]
 context:
   scaffold_script: scaffold.sh
 execution:

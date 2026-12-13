@@ -1,7 +1,7 @@
 schema_version: "1.0"
 name: wiki-query-rounding
 description: Question answered from the project wiki. Today routes to the wiki agent.
-tags: [fire, read-only]
+tags: [fire, read-only, plain]
 context:
   scaffold_script: scaffold.sh
 execution:
