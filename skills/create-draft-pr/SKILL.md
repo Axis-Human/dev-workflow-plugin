@@ -1,6 +1,6 @@
 ---
 name: create-draft-pr
-description: Creates a GitHub pull request (always as Draft, no exceptions) auto-populated from the project's own PR template when it has one, and from the agency default shipped with the plugin otherwise. Infers base branch, title, and every section from git context (diff, commits, branch name, CODEOWNERS). Uses gh CLI first, GitHub MCP as fallback. Runs without human input when `--auto` is passed or called by another skill/agent.
+description: Use when finished work on a branch needs a pull request. Opens a draft PR filled from the project's own PR template (or the agency default) using only git context, so reviewers get a complete description without manual writing.
 argument-hint: [--base <branch>] [--ticket-id <id>] [--auto]
 allowed-tools: Bash AskUserQuestion mcp__github__create_pull_request mcp__github__list_branches
 effort: low
@@ -8,87 +8,48 @@ effort: low
 
 # create-draft-pr
 
-Open a reviewer-ready **draft** PR from git context alone — no manual writing. `--auto` (or being called by another skill/agent) skips all confirmations.
+## Goal
 
-## 1. Parse args
+Open a reviewer-ready draft PR whose title and every template section are derived from the git context (diff, commits, branch name, CODEOWNERS), so the client can review without asking what the change is. `--auto`, or being called by another skill, skips every confirmation.
 
-`--base <branch>`, `--ticket-id <id>`, `--auto` (sets `AUTO_MODE=true`).
+## Why this way
 
-## 2. Gather context
+- A draft PR lets the team look at the change early without anyone merging it by accident.
+- Using the project's own template keeps the PR consistent with what the client's repo expects; the agency default is the fallback.
+- Deriving content from the diff avoids invented claims: a section with no evidence is marked `<!-- TBD -->`, not guessed.
 
-```bash
-git branch --show-current
-git remote get-url origin          # extract OWNER/REPO
-git config user.email              # exclude self from FYI
-git branch -r --format='%(refname:short)' | sed 's/origin\///'
-git log HEAD --oneline -20
-# after BASE_BRANCH is resolved:
-git diff <BASE_BRANCH>...HEAD --name-only
-git diff <BASE_BRANCH>...HEAD --stat
-git diff <BASE_BRANCH>...HEAD
-```
+## How to get there
 
-If uncommitted changes exist, warn they won't be included (skip the warning in `AUTO_MODE`).
+1. **Context**: current branch, `origin` owner/repo, `git config user.email`, remote branches, last commits, and (once the base is known) the diff, its file list and stat. Uncommitted changes are not in the PR; mention it unless `--auto`.
+2. **Base branch**: use `--base` as given. Otherwise pick the first existing of `main`, `master`, `develop`, `staging`, a `release/*`, or the most recently committed remote branch; outside `--auto`, confirm when the pick is not `main`/`master`. Stop when the current branch is the base.
+3. **Title**: drop the type prefix (`feat/`, `fix/`, `chore/`, `refactor/`, `docs/`, `hotfix/`) and any ticket/sprint prefix, turn hyphens into spaces, Title Case it, prepend `[Feature]`, `[Fix]`, `[Refactor]`, `[Docs]`, `[Chore]` or `[Hotfix]`, and append `(TICKET-ID)` when known. Example: `feat/CU-123-user-auth` becomes `[Feature] User auth (CU-123)`.
+4. **Template**: use the first that exists as the skeleton, without adding or removing sections: `templates/pull_request_template.md` or `.github/pull_request_template.md` in the project, then `<skill dir>/../../templates/pull_request_template.md` (the agency default shipped with the plugin; `<skill dir>` is this skill's own directory, not the working directory). If neither can be read, say so and stop rather than inventing a structure.
+5. **Fill each section from evidence**:
+   - Description: 2-4 bullets on why and what, each starting with add/update/fix/refactor/delete, naming real functions, components or routes.
+   - Module: `M{N}` and `S{N}` from branch or commits (`M1`, `migration-1`, `S12`, `sprint-12`), else `<!-- TBD -->`.
+   - Shared Code Impact: list changed files under `shared/`, `core/`, `common/`, `lib/`, `utils/`, `helpers/`, `hooks/`, `composables/`, `services/`, `types/`, `constants/`; `Team notified: No`.
+   - FYI: GitHub handles from `CODEOWNERS` for changed files plus contributor emails from `git log <BASE>...HEAD --format="%ae" -- <files>`, deduplicated, without the current author; otherwise "No additional stakeholders identified."
+   - Screenshots: when changed files touch UI (`pages/`, `views/`, `routes/`, `screens/`, `app/`, `src/app/`, or `.vue`/`.svelte`/`Page.`/`View.`/`Screen.`/`Layout.`), list the affected routes and note screenshots go in `.github/evidence/<filename>.png`; otherwise "No UI changes in this PR."
+   - Testing: Breaking changes = Yes when the diff or commits show removed API params/responses, changed shared signatures, dropped DB columns, or `BREAKING CHANGE:`/`!`; set manual testing and unit tests from the diff; add steps only when a reviewer needs them.
+   - Release Readiness: `Ready for release: Yes` and `Needs additional work: No` unless gaps are known.
+   - A ticket ID with no dedicated template field still appears through the title.
+6. **Confirm** (skip in `--auto`): show title and body, ask whether to create it, apply corrections.
+7. **Create**: `gh pr create --title "<title>" --body "<body>" --base "<BASE>" --head "<branch>" --draft`. If that fails, use the GitHub MCP `create_pull_request` with `draft: true`. If both fail, report both errors and stop.
+8. **Report**: title, URL, base and head branches, files changed, and the method used (gh CLI or MCP fallback). Keep `PR_URL`/`PR_NUMBER` available to the calling skill.
 
-## 3. Infer base branch
+## Done when
 
-Use `--base` if given (trust it, no confirmation — always correct when called by `implement-task`). Otherwise pick, in order: `main` → `master` → `develop` → `staging` → first `release/*` → most recently committed remote branch. If not `AUTO_MODE` and the pick isn't `main`/`master`, confirm with the user. Stop if current branch == base branch.
+- A draft PR exists against the right base with the template filled from git context.
+- The report gives its URL.
 
-## 4. Infer PR title
+## Limits
 
-Strip type prefix (`feat/fix/chore/refactor/docs/hotfix`) and any ticket/sprint prefix → hyphens to spaces → Title Case → prepend `[Feature]/[Fix]/[Refactor]/[Docs]/[Chore]/[Hotfix]` → append `(TICKET-ID)` if known.
-Example: `feat/CU-123-user-auth` → `[Feature] User auth (CU-123)`.
+- Always create the PR as a draft: the client decides when a change is ready for review.
+- Never invent module, sprint, stakeholder or test claims: unsupported content misleads reviewers, so mark it `<!-- TBD -->`.
+- Never add or remove template sections: the repo's template is the contract with its reviewers.
+- Never create a PR from the base branch itself: there is nothing to review.
 
-## 5. Populate the template
+## Resources
 
-Read the PR template and use it verbatim as the skeleton — do not add or remove sections.
-Look for it in this order, and use the first one that exists:
-
-1. `templates/pull_request_template.md` or `.github/pull_request_template.md` in the
-   project being worked on — a repo that ships its own template wins.
-2. `<skill dir>/../../templates/pull_request_template.md`, the agency default that
-   ships with the plugin. `<skill dir>` is this skill's own directory, announced when
-   it loaded; it is not the working directory.
-
-If neither can be read, stop and say so instead of inventing a structure. Derive each section from Step 2's git context:
-
-- **Description 📝** — 2-4 bullets covering why + what, each starting with `add`/`update`/`fix`/`refactor`/`delete`. Rewrite commit messages as intent statements; reference real function/component/route names.
-- **Module** — extract `M{N}` and `S{N}` from branch name/commits (patterns like `M1`, `migration-1`, `S12`, `sprint-12`). Use `<!-- TBD -->` if absent — never invent.
-- **Shared Code Impact** — flag files under `shared/`, `core/`, `common/`, `lib/`, `utils/`, `helpers/`, `hooks/`, `composables/`, `services/`, `types/`, `constants/`. List them if any; `Team notified: No`.
-- **FYI 🙋** — merge GitHub handles from `CODEOWNERS` (root or `templates/`) for changed files with contributor emails from `git log <BASE>...HEAD --format="%ae" -- <files>`, dedupe, remove the current author (`git config user.email`). If empty: "No additional stakeholders identified."
-- **Screenshots 📸** — if changed files touch UI (`pages/`, `views/`, `routes/`, `screens/`, `app/`, `src/app/`, or `.vue/.svelte/Page./View./Screen./Layout.`), list affected routes and note screenshots are needed at `.github/evidence/<filename>.png`. Otherwise: "No UI changes in this PR."
-- **Testing** — set `Breaking changes` (Yes if diff/commits show removed API params/responses, changed shared function signatures, dropped DB columns, or `BREAKING CHANGE:`/`!` in commit type), `Manual testing completed`, `Unit tests added/updated` based on the diff. Add brief instructions only if a reviewer needs specific steps to verify.
-- **Release Readiness** — `Ready for release: Yes` unless known gaps exist; `Needs additional work: No` unless something is incomplete.
-
-If `--ticket-id` or a branch-extracted ticket ID exists and the template has no dedicated field for it, it still appears via the PR title (Step 4) — don't add a section the template doesn't define.
-
-## 6. Confirm
-
-If not `AUTO_MODE`: show the rendered title + body, ask "Does this look correct? Reply Yes to create it, or paste corrections." Apply corrections, then proceed. In `AUTO_MODE`, skip straight to Step 7.
-
-## 7. Create the PR — always Draft, no exceptions
-
-```bash
-gh pr create --title "<title>" --body "<body>" --base "<BASE_BRANCH>" --head "<current branch>" --draft
-```
-
-On failure, fall back to:
-
-```
-mcp__github__create_pull_request { owner, repo, title, body, head, base, draft: true }
-```
-
-If both fail, report both errors and stop.
-
-## 8. Report
-
-```
-## Pull Request Created (Draft)
-Title:  <title>
-URL:    <pr_url>
-Base:   <BASE_BRANCH> <- <current branch>
-Files:  <count> changed
-Method: <gh CLI | GitHub MCP (fallback)>
-```
-
-Store `PR_URL`/`PR_NUMBER` in context for any calling skill/agent.
+- `templates/pull_request_template.md` in the plugin: the agency default.
+- Called by: implement-task, bug-fix, quick-task, refactor, implement.

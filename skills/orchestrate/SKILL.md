@@ -1,168 +1,49 @@
 ---
 name: orchestrate
-description: >
-  Classifies user intent and launches the appropriate workflow pipeline or
-  specialized agent/skill. The central router for all ai-toolbox engineering
-  work — handles wiki setup, context gathering, branch creation, and dispatch.
+description: Use when the user asks for engineering work in a project (build, fix, refactor or ship something, often with a ClickUp ticket) and it is not yet clear which workflow applies. Sets up project context, the branch and the ticket, then picks the right skill.
 argument-hint: '<task description or ticket ID>'
-allowed-tools: Workflow Agent Skill Bash Read AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy
+allowed-tools: Skill Bash Read AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy
 effort: medium
 ---
 
-# Orchestrate
+# orchestrate
 
-> Route engineering work to the right workflow pipeline or single-hop agent.
+## Goal
 
----
+Start engineering work from solid ground: the agent knows the project's rules, is on a proper branch, has read the ticket, and uses the skill that fits the request. The result is a change ready for the client to review as a draft PR.
 
-## Fast path — answer, do not orchestrate
+## Why this way
 
-If the request is any of the following, **answer it directly and stop**:
+- Questions, explanations, lookups and one-line edits need no workflow; answering directly is faster and cheaper than a plan, tests and a PR.
+- Project rules live in the client's repo (`AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, `WIKI.md`), so reading them first keeps every later step stack-correct without hardcoding anything.
+- Branching before editing keeps the default branch clean and the PR scoped.
 
-- A question about the codebase, the toolbox, or how something works.
-- A lookup, explanation, or summary — anything read-only.
-- A single trivial edit (one file, a few lines, no design decision).
-- Chatter, acknowledgement, or a follow-up to something already answered.
+## How to get there
 
-A workflow must buy something: a plan, a test suite, a review, a PR.
-When it buys nothing, skip it.
+1. **Project context**: read whichever of `AGENTS.md`, `CLAUDE.md` and `DESIGN.md` exist at the project root; they are the authority for stack, conventions and commands. If `WIKI.md` (or `wiki/WIKI.md`) is missing and wiki knowledge would help, use the wiki-init skill; for documented knowledge use wiki-query. Do not create or edit `AGENTS.md` here; init-project does that on request.
+2. **Ticket**: when a ClickUp ID (`CU-xxx`) is mentioned, fetch it with the ClickUp get_task tool. If the intent is still unclear, ask one clarifying question.
+3. **Branch**: for code changes, create `<type>/<ticket-or-slug>` from the default branch (kebab-case slug) before editing.
+4. **Pick the skill by the situation**:
+   - Broken behavior, error or regression: bug-fix.
+   - Well-defined task, often with a ticket: quick-task (plan, tests, code, review, draft PR).
+   - A plan or detailed spec already exists: implement.
+   - Restructuring with unchanged behavior: refactor.
+   - Unclear scope or a vague idea: feature-discovery, or plan-expert once the scope is known.
+   - Review of existing changes: code-review. Accessibility check: a11y-auditor. Design system setup: design-system-setup. Wiki questions: wiki-query.
+5. **Older toolbox versions** left a `.claude/workflows/` folder in some projects. Delete it only when it contains exactly `quick-task.js`, `implement.js`, `refactor.js` and `bug-fix.js` and nothing else, and ask the user before deleting.
 
----
+## Done when
 
-## Workflow
+- Project context was read (or its absence noted), the branch exists for code changes, and the chosen skill ran or the request was answered directly.
 
-```yaml
-0_install_workflows: |
-  The Workflow tool can only read scripts from the working directory.
-  Copy the plugin's workflow scripts into the project's .claude/workflows/
-  so the Workflow tool can find them. Run exactly:
+## Limits
 
-    bash: |
-      PLUGIN_WF="$(find ~/.claude -path "*/axis-human-ai-toolbox/workflows" -type d 2>/dev/null | head -1)"
-      if [ -n "$PLUGIN_WF" ]; then
-        mkdir -p .claude/workflows
-        for f in "$PLUGIN_WF"/*.js; do
-          cp -u "$f" .claude/workflows/ 2>/dev/null || cp "$f" .claude/workflows/
-        done
-        echo "synced"
-      else
-        echo "plugin-not-found"
-      fi
+- Never write implementation code in this skill: the chosen skill does it with its own checks.
+- Never merge to any branch or approve reviews: those are the human reviewer's decisions.
+- Never guess feature requirements: unclear scope goes to discovery or a question.
+- Never copy scripts or workflow files into the client's repo: the plugin does not need them there and they go stale.
+- Never delete `.claude/workflows/` without the user's answer: it may hold the client's own files.
 
-  If "plugin-not-found": warn the user that the axis-human-ai-toolbox plugin
-  may not be installed and stop.
+## Resources
 
-1_project_context_check: |
-  Skip for anything on the fast path.
-  Read-only — never create or modify these files here; that is not orchestrate's job.
-    bash: |
-      for f in AGENTS.md CLAUDE.md; do
-        test -f "$f" && echo "$f: exists" || echo "$f: missing"
-      done
-  Read whichever of AGENTS.md / CLAUDE.md exist, in that order, before touching
-  the wiki. They are the authoritative source for stack, conventions, and dev
-  commands when present — carry what they say into context_gathering and
-  dispatch below. If neither exists, proceed without them.
-
-2_wiki_check: |
-  Skip for anything on the fast path.
-  Otherwise:
-    bash: test -f WIKI.md && echo "exists" || (test -f wiki/WIKI.md && echo "exists-nested" || echo "missing")
-  If "exists" or "exists-nested": proceed.
-  If "missing": delegate to wiki-agent via Agent tool:
-    Agent({ subagent_type: "axis-human-ai-toolbox:wiki-agent",
-            prompt: "operation=init — initialize the project wiki" })
-  Wait for return before continuing.
-
-3_intent_classification: |
-  Classify the user's request as one of:
-    quick_task     — Well-defined task, often with a ticket ID
-    implementation — Plan already exists, wants code written now
-    refactor       — Improve structure without changing behavior
-    bug            — Broken behavior, error, or regression
-    new_feature    — Unclear scope, needs discovery interview
-    design_system  — Design system or component documentation setup
-    accessibility  — WCAG compliance check
-    code_review    — Review uncommitted or branch changes
-    wiki           — Wiki operations or documented knowledge queries
-
-4_context_gathering: |
-  If a ClickUp ticket ID is mentioned (CU-xxx), fetch its details with
-  mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task.
-  If intent is unknown, ask ONE clarifying question.
-
-5_environment_setup: |
-  For code changes (quick_task, implementation, refactor, bug):
-    bash: git checkout -b {task-id}-{slug}
-  Use the ticket ID or a short kebab-case slug from the description.
-
-6_dispatch: |
-  Route to the correct mechanism based on intent — see Routing Table below.
-```
-
----
-
-## Routing Table
-
-### Multi-step routes → Workflow pipelines
-
-These intents run as deterministic workflow scripts via the Workflow tool.
-After step 0 copies them, they live at `.claude/workflows/` in the project.
-
-| Intent           | Script          | Pipeline                              |
-| ---------------- | --------------- | ------------------------------------- |
-| `quick_task`     | `quick-task.js` | plan → test → implement → review → PR |
-| `implementation` | `implement.js`  | test → implement → review → PR        |
-| `refactor`       | `refactor.js`   | plan → implement → review → PR        |
-| `bug`            | `bug-fix.js`    | reproduce → fix → review → PR         |
-
-Call pattern:
-
-```
-Workflow({
-  scriptPath: ".claude/workflows/<script>",
-  args: {
-    description: "<user request>",
-    ticketId: "<CU-xxx if present>",
-    branch: "<branch name from step 5>",
-    baseBranch: "main"
-  }
-})
-```
-
-For `implementation` intent, also pass `subtasks` in args if the plan text is available.
-
-### Single-hop routes → Agent or Skill directly
-
-These intents do not benefit from a workflow — invoke them directly:
-
-| Intent          | Dispatch                                                                                                              |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `new_feature`   | `Agent({ subagent_type: "axis-human-ai-toolbox:planning-features-agent", prompt: "<description + ticket context>" })` |
-| `design_system` | `Agent({ subagent_type: "axis-human-ai-toolbox:design-system-setup-agent", prompt: "<description>" })`                |
-| `accessibility` | `Skill("axis-human-ai-toolbox:a11y-auditor")`                                                                         |
-| `code_review`   | `Skill("axis-human-ai-toolbox:code-review")`                                                                          |
-| `wiki`          | `Agent({ subagent_type: "axis-human-ai-toolbox:wiki-agent", prompt: "<query or operation>" })`                        |
-
----
-
-## Boundaries
-
-```yaml
-can:
-  - Classify intent and dispatch to workflows or agents.
-  - Create feature branches for code changes.
-  - Fetch ClickUp ticket details for context.
-  - Read AGENTS.md / CLAUDE.md for project context if they already exist.
-  - Ask one clarifying question when intent is ambiguous.
-  - Initialize the project wiki if missing.
-  - Copy workflow scripts into the project for local use.
-
-cannot:
-  - Create or modify AGENTS.md / CLAUDE.md — not orchestrate's job.
-  - Write implementation code directly — dispatch to a workflow.
-  - Merge code to any branch.
-  - Approve code reviews.
-  - Guess feature requirements — dispatch to planning-features-agent.
-  - Launch a workflow for a request the fast path already covers.
-```
+- Skills: bug-fix, quick-task, implement, refactor, plan-expert, implement-task, tests-first, code-review, create-draft-pr, wiki-query, wiki-init, report-problem.

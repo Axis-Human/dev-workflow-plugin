@@ -1,198 +1,106 @@
 ---
 name: code-review
-description: Two-phase code review. Phase 1 runs fast pre-commit checks for spec compliance, type safety, and stack alignment. Phase 2 audits SOLID principles and structural integrity. Use before committing or opening a PR.
+description: Use when a branch's changes are finished and need a quality and security review before the PR is opened, or when the user asks for a review of local changes. Covers spec compliance, stack alignment, OWASP-style security, performance and SOLID structure on the files changed against a base branch.
 argument-hint: [--base-branch <branch>]
-allowed-tools: Read Grep Glob Bash
+allowed-tools: Read Grep Glob Bash AskUserQuestion
 effort: high
 ---
 
 # code-review
 
-Two-phase code review skill. Phase 1 catches surface-level issues fast. Phase 2 audits structural correctness using SOLID as the primary framework and KISS/DRY/YAGNI for implementation quality.
+## Goal
 
-## Usage
+Give the author an honest verdict on the finished change (spec match, correctness, security, structure) with findings ranked by severity, so blocking problems are fixed before the client sees the PR.
 
-**With a base branch** — reviews only the files changed between your current branch and the specified base:
-```
-/code-review --base-branch main
-/code-review --base-branch develop
-/code-review --base-branch origin/main
-```
+## Why this way
 
-**Without arguments** — Claude will detect your local branches and ask you to pick the base interactively:
-```
-/code-review
-```
-You'll be prompted with a question like:
-> "Which branch should be used as the base for this review?"
-> Options: `main`, `master`, `develop`, or any other local branch detected. Select one or type a custom name.
+- The review runs once, on the finished work, against the whole diff. Reviewing each stage separately costs time and misses interactions between stages.
+- Only files changed against the base branch are in scope; reviewing untouched code produces noise the author cannot act on.
+- Speed earns nothing here. Persistence in resolving issues to a high standard produces better outcomes than fast completion.
+- Severity decides what blocks: security or data-integrity risks stop the PR, style observations do not.
 
-> **Tip:** Run `/init-project` first if the project has no `AGENTS.md`. The review uses it for stack-aware checks in Phase 1.
+## Scope
 
----
+Find the base branch: use `--base-branch` if given; otherwise list the local branches and ask the user (offer `main` plus up to three detected branches, "Other" for free input; if only the default exists, use it). Then read the files from `git diff <BASE_BRANCH>...HEAD --name-only` in full. An empty diff means there is nothing to review: say so and stop. `AGENTS.md` gives the stack-aware checks; if it is missing, suggest running init-project.
 
-> **Mindset**: There is no reward for speed. The reward comes from persistence on resolving issues to a high standard. Consistent iteration produces better outcomes than fast completion.
+## What to check
 
----
+**Spec and logic**
+- The code does what the requirements say, no more and no less.
+- Edge cases handled: empty states, null/undefined, error paths.
+- No debug leftovers: `console.log`, commented-out code, TODOs without a ticket.
 
-## Setup — Resolve Base Branch
+**Types and validation**
+- No unconstrained `any`/`unknown` casts without a reason.
+- External input (API responses, forms, env vars) is validated at the boundary.
+- Types come from one source of truth.
 
-Current branch: `!git branch --show-current`
+**Stack alignment** (framework patterns, styling approach, data-access layer as declared in `AGENTS.md`). For PHP/Laravel, the agency default:
+- Business rules live in services or actions, not controllers or Blade templates.
+- Eloquent: no N+1 (`with()` for relations used in loops; `whereHas` rather than filtering a loaded collection).
+- Money is stored as integer minor units, formatted in one place.
+- Validation uses `validate()` or a FormRequest; mass assignment is guarded with `$fillable` matching what the form sends.
+- Migrations are additive and reversible (`down()` undoes `up()`).
+- Blade `{!! !!}` needs a reason; user input inside one is an XSS finding.
+- `env()` is called only from `config/*.php`, otherwise it returns null once config is cached.
 
-Available local branches:
-```
-!git branch
-```
+**Verification**
+- Existing tests pass; new behavior has unit or integration coverage; there is observable evidence the change works.
+- The project's lint and type-check commands pass.
 
-**Step 1 — Parse the argument.**
-Check if `$ARGUMENTS` contains `--base-branch`. If it does, extract the value that follows it and use that as `BASE_BRANCH`. Skip to Step 3.
+**Security** (checked on every changed file; severity in brackets)
+- [critical] SQL injection from raw string interpolation in queries.
+- [critical] Hardcoded secrets: keys, passwords, tokens, connection strings.
+- [critical] Endpoint reachable without authentication that should be protected.
+- [critical] Untrusted input passed to deserializers without validation.
+- [critical] IDOR: resource accessed with no ownership or permission check.
+- [critical] Mass assignment: entity bound straight from user input without explicit field mapping.
+- [high] Missing input validation on public endpoints.
+- [high] Sensitive data (PII, tokens, passwords) in logs or error messages.
+- [high] CORS wildcard origin on sensitive endpoints.
+- [high] External calls without timeout or error handling.
+- [high] Unhandled errors that expose stack traces to clients.
+- [warning] Outdated dependencies with known issues.
 
-**Step 2 — Ask the user (only if `--base-branch` was not provided).**
-Use `AskUserQuestion` with the following question:
+**Performance**: N+1 queries, unnecessary queries, API calls or computations.
 
-- Question: "Which branch should be used as the base for this review?"
-- Header: "Base branch"
-- Build the options from the branch list above. Always include the most common default (`main`) plus any branches found locally. Cap at 4 options; if there are more, include the 3 most relevant and leave "Other" for free input. If there is no more options but default, just use the default.
+**Accessibility**: when UI files changed, run the a11y-auditor skill on them. WCAG A and AA violations are high severity; AAA are warnings.
 
-**Step 3 — Scope the review to changed files.**
-Run:
-```
-git diff <BASE_BRANCH>...HEAD --name-only
-```
-Read only the files returned by that command. Do not review files that were not changed relative to `BASE_BRANCH`.
+**Structure** (SOLID, KISS, DRY, YAGNI)
+- Single responsibility: each function or class has one reason to change; no god objects mixing UI, state and I/O; no deep nesting; no side effects in functions presented as pure. Fix by splitting into small testable units.
+- Open/closed and Liskov: new behavior comes by extension; no growing `if/else` or `switch` chains per type; subclasses honor their parent's contract.
+- Interface segregation and dependency inversion: narrow interfaces, no hardcoded concrete instantiation in constructors, third-party SDKs wrapped behind an abstraction owned by the project.
+- Pragmatism: no duplicated logic, simplest solution that meets the requirement, intent-revealing names, named constants instead of magic numbers; prefer duplication over an abstraction that adds net complexity.
+- Dependency impact: for any signature change, every importer is updated in the same change.
+- Dead exports, unreachable code and circular dependencies are flagged; files sit where the project structure says.
 
-If the diff is empty, inform the user: "No changes detected between the current branch and `<BASE_BRANCH>`." and stop.
+## Severity and report
 
----
-
-## Phase 1 — Fast Pre-Commit Check
-
-Catch the 80% of issues before going deeper. Run this first.
-
-### 1.1 Spec & Logic
-
-- [ ] Code exactly matches the stated requirements — no more, no less
-- [ ] Edge cases are handled: empty states, null/undefined, error boundaries
-- [ ] No leftover debug artifacts: `console.log`, commented-out code, TODO-without-ticket
-
-### 1.2 Type Safety & Validation
-
-- [ ] No unconstrained `any` / `unknown` casts without justification
-- [ ] External input (API responses, form data, env vars) is validated at the boundary
-- [ ] Types are derived from a single source of truth — not duplicated across files
-
-### 1.3 Stack Alignment
-
-Check the detected stack (see `AGENTS.md` if available) and verify conventions are followed:
-- Framework-specific patterns are used correctly (e.g., server vs. client components, lifecycle hooks, routing conventions)
-- Styling follows the project's chosen approach consistently
-- ORM/database queries follow the project's data-access layer patterns
-
-**PHP / Laravel** (the agency's default stack):
-- Business rules live in services or actions, not in controllers or Blade templates
-- Eloquent: no N+1 — relations accessed in a loop need `with()`; `whereHas` instead of
-  filtering a loaded collection in PHP
-- Money is stored as integer minor units, never float. Formatting happens in one place
-- Request validation uses `validate()` or a FormRequest, never manual `$request->input()`
-  checks scattered through the method
-- Mass assignment is guarded: `$fillable` covers exactly the fields the form sends
-- Migrations are additive and reversible; `down()` actually undoes `up()`
-- Blade escapes by default — every `{!! !!}` needs a reason, and user input inside one
-  is an XSS finding
-- `env()` is only called from `config/*.php`. Anywhere else it returns null once the
-  config is cached in production
-
-### 1.4 Verification
-
-- [ ] Existing tests pass
-- [ ] New behavior has test coverage (unit or integration)
-- [ ] There is observable evidence the change works (test output, screenshot, logs)
-
-
-### 1.5 Security Checks
-
-- [ ] No hardcoded secrets or credentials
-- [ ] No sensitive data in logs or error messages
-- [ ] Input validation prevents injection attacks
-- [ ] Dependencies are up to date
-
-### 1.6 Performance Checks
-
-- [ ] No N+1 queries
-- [ ] No unnecessary database queries
-- [ ] No unnecessary API calls
-- [ ] No unnecessary computations
-
-**Phase 1 outcome:**
-- All items pass → proceed to Phase 2
-- Any item fails → fix and re-run Phase 1 before continuing
-
----
-
-## Phase 2 — Deep SOLID & Structural Audit
-
-### Gate 1: Single Responsibility (SRP)
-
-- **Pass:** Each function/class has one reason to change. Logic is encapsulated by domain. Functions are under ~20 lines.
-- **Fail:** "God objects" that mix UI, state, and I/O logic. Deep nesting (>2 levels). Side effects inside functions advertised as pure.
-- **Action on Fail:** Trigger decomposition — split logic into atomic, single-purpose units. Each extracted piece should be testable in isolation.
-
-### Gate 2: Open/Closed + Liskov Substitution (OCP/LSP)
-
-- **Pass:** New behavior is added by extending, not by modifying existing code. Subtypes are drop-in replacements for their parents without breaking contracts.
-- **Fail:** Large `if/else` or `switch` chains that must grow for each new type. Subclass methods throwing "Not Implemented".
-- **Action on Fail:** Refactor using the Strategy pattern or polymorphism. Close the current abstraction and extend via composition.
-
-### Gate 3: Interface Segregation + Dependency Inversion (ISP/DIP)
-
-- **Pass:** Interfaces are narrow — clients only depend on what they use. High-level modules depend on abstractions, not concrete implementations.
-- **Fail:** "Fat" interfaces where implementors are forced to stub unused methods. Hardcoded `new SpecificClass()` inside constructors. Tight coupling to third-party SDKs in business logic.
-- **Action on Fail:** Introduce dependency injection. Split fat interfaces into focused contracts. Wrap third-party dependencies behind an abstraction layer owned by your code.
-
-### Gate 4: Pragmatic Quality (KISS / DRY / YAGNI)
-
-- **Pass:** Zero duplicated logic. Simplest solution that satisfies the requirement. Intent-revealing names (`isExpired` vs `flag`). Related code is colocated.
-- **Fail:** Over-engineering for hypothetical future requirements. Magic numbers. Single-use abstractions with more complexity than the code they replaced. Abbreviated names (`ptr`, `tmp`, `idx`).
-- **Action on Fail:** Inline over-engineered abstractions. Replace magic numbers with named constants. Choose duplication over a premature abstraction when the abstraction adds net complexity.
-
----
-
-## Phase 2 — Critical Patterns
-
-### Dependency Impact Scan
-
-Before any signature change, identify every file that imports the target.  
-If a signature changes, all dependent files **must** be updated in the same change. Never leave broken imports or type errors downstream.
-
-### Structural Integrity
-
-- Check for unreachable code and dead exports
-- Check for circular dependencies
-- Verify files are in the correct location per the project's structure (reference `AGENTS.md`)
-- Run the project's lint and type-check commands. Block completion if they fail.
-
----
-
-## Reporting
-
-After completing both phases, report findings in this format:
+Critical and high findings block the PR; warnings are noted in the PR description; info is observation only. Report them all (do not stop at the first), deduplicated:
 
 ```
 ## Code Review Results
-
-### ❌ Errors (must fix)
-- <specific issue, file:line, remediation>
-
-### ⚠️ Warnings (should fix)
-- <specific issue, file:line, remediation>
-
-### ✅ Passed
-- <what was verified>
-
+### Errors (blocking: critical/high)   - <issue, file:line, remediation>
+### Warnings                           - <issue, file:line, remediation>
+### Passed                             - <what was verified>
 ### Recommendation
-Approve / Request Changes — <one-line rationale>
+Approve / Request Changes - <one-line rationale>
 ```
 
-- If errors exist: report them and ask "Should I apply the fixes?"
-- After applying fixes: re-run the relevant phase to verify resolution
-- If the codebase has no `AGENTS.md`, suggest running `/init-project` first for better stack-aware review
+When the author asked for a review directly, ask whether to apply the fixes before editing. When another skill calls this review as part of delivery, that skill's author fixes the blocking items and the review checks the blockers again, not the whole diff.
+
+## Done when
+
+- Every changed file was read and checked against the sections above.
+- The report exists with a recommendation, and every blocking finding names file, line and remediation.
+- Lint and type-check results are stated.
+
+## Limits
+
+- Never edit code as part of the review itself: fixes come after the report, with the author's go-ahead, so the review stays independent of the change.
+- Never review files outside the diff: findings there are not this change's responsibility.
+- Never approve with an open critical or high finding: those risk the client's data or users.
+
+## Resources
+
+- Skills: a11y-auditor (UI changes), init-project (creates `AGENTS.md`), create-draft-pr (next step after approval), report-problem (when git or the base branch cannot be resolved).
