@@ -28,6 +28,7 @@ Turn a rough idea into a written proposal that someone who was not in the conver
 - The title names the result for the user, not the technical solution ("Show required attachments before the applicant starts", not "Add attachments checklist component").
 - The problem is stated from the user's perspective: what they tried to do, where they got stuck, what it cost them. Technical content lives only in section 9.
 - The document is written in the language of the ClickUp space's own docs and ends with a `Summary` of at most 3 lines (what we propose, why it is worth doing, what is needed to decide).
+- The rendered text passed `node "${CLAUDE_PLUGIN_ROOT}/skills/backlog-proposal/scripts/check-proposal.mjs" --template <path to backlog_proposal_template.md> -` (text piped in) before it was shown; each difference it lists was fixed.
 - The user confirmed the final text, and it was published where they chose (ClickUp doc page, `docs/backlog-proposals/<YYYY-MM-DD>-<slug>.md`, or both).
 - The report lists project, title, confidence (`Low|Medium|High`), size (`S|M|L|XL`), links, and any open `⚠ MISSING` gaps, and points to `create-task` as the next step.
 
@@ -44,4 +45,5 @@ Turn a rough idea into a written proposal that someone who was not in the conver
 
 - `references/workflow.md` in this folder: where to find the vocabulary in ClickUp, the interview rounds, the publish call and the report format.
 - `templates/clickup/backlog_proposal_template.md` (plugin root): the document structure.
+- `scripts/check-proposal.mjs`: `node "${CLAUDE_PLUGIN_ROOT}/skills/backlog-proposal/scripts/check-proposal.mjs" --template <path to backlog_proposal_template.md> <proposal.md|->` checks headings, placeholders, filled fields and choice lines; prints `PASS` or the differences.
 - Skill `create-task`: next step once the proposal is accepted.

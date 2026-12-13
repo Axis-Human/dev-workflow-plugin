@@ -27,6 +27,7 @@ Turn any raw input into a ClickUp ticket a developer can pick up without prior m
 - Functional tickets (US, IMP) carry no implementation detail; that goes in Technical Notes or separate subtasks.
 - Scope ambiguity is resolved conservatively and listed as numbered questions in an "Open Questions" section at the end.
 - The ticket ends with a `Summary` of at most 3 lines: what to do, why, how to verify it is done.
+- The rendered text passed `node "${CLAUDE_PLUGIN_ROOT}/skills/create-task/scripts/check-task.mjs" --template <the type's template file> -` (text piped in) before it was shown; each difference it lists was fixed.
 - The user confirmed the final text, a target list was chosen (skipped if already given), and the task exists in ClickUp with the full confirmed body.
 - The report shows:
 
@@ -49,4 +50,5 @@ URL:    <clickup task url>
 ## Resources
 
 - `references/classification-and-template.md`: task type rules, template lookup order, creation call.
+- `scripts/check-task.mjs`: `node "${CLAUDE_PLUGIN_ROOT}/skills/create-task/scripts/check-task.mjs" --template <path to <type>_task_template.md> <task.md|->` checks title prefix, headings, placeholders and per-type rules; prints `PASS` or the differences.
 - Skills `feature-discovery` (hands over a confirmed spec with `--type US`) and `backlog-proposal` (accepted proposals become tickets here).
