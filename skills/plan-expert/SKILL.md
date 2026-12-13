@@ -2,7 +2,7 @@
 name: plan-expert
 description: Plans how to execute a task or feature by breaking it into detailed, actionable subtasks. Accepts a ClickUp ticket ID or a free-form description. If a ticket is provided, fetches it via ClickUp MCP and creates subtasks directly on the ticket. If a description is provided, delegates to create-task to create a parent ClickUp ticket first, then creates subtasks on it.
 argument-hint: [--ticket-id <id>] [--description "<text>"]
-allowed-tools: Read Grep Glob Bash AskUserQuestion mcp__clickup__clickup_get_task mcp__clickup__clickup_create_task mcp__clickup__clickup_get_workspace_hierarchy TaskCreate TaskUpdate Skill
+allowed-tools: Read Grep Glob Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy TaskCreate TaskUpdate Skill
 effort: medium
 ---
 
@@ -50,7 +50,7 @@ Use `AskUserQuestion` with:
 **Case B — `--ticket-id` provided:**  
 Fetch the ticket using the ClickUp MCP:
 ```
-mcp__clickup__clickup_get_task { task_id: "<ticket-id>" }
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task { task_id: "<ticket-id>" }
 ```
 Extract from the response:
 - `name` → task title
@@ -223,7 +223,7 @@ Wait for user confirmation before proceeding to Step 4.
 Fetch the parent task's `list` field to get the correct `list_id`. Create each subtask in order (1 → N) using:
 
 ```
-mcp__clickup__clickup_create_task {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task {
   list_id: "<same list as parent task>",
   name: "<subtask title>",
   description: "<full subtask body using the template from Step 3 — all sections included>",
@@ -265,7 +265,7 @@ After `create-task` completes, capture `PARENT_TICKET_ID` and `PARENT_TICKET_URL
 Then create each subtask as a child of the parent task using:
 
 ```
-mcp__clickup__clickup_create_task {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task {
   list_id: "<same list as parent task>",
   name: "<subtask title>",
   description: "<full subtask body using the template from Step 3 — all sections included>",

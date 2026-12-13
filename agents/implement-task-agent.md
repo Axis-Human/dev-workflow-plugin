@@ -16,7 +16,7 @@ tools:
   - Edit
   - Bash
   - AskUserQuestion
-  - mcp__clickup__clickup_get_task
+  - mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task
   - mcp__github__create_pull_request
   - TaskCreate
   - TaskUpdate

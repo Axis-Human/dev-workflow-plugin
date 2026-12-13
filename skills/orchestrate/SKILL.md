@@ -5,7 +5,7 @@ description: >
   specialized agent/skill. The central router for all ai-toolbox engineering
   work — handles wiki setup, context gathering, branch creation, and dispatch.
 argument-hint: '<task description or ticket ID>'
-allowed-tools: Workflow Agent Skill Bash Read AskUserQuestion mcp__clickup__clickup_get_task mcp__clickup__clickup_get_workspace_hierarchy
+allowed-tools: Workflow Agent Skill Bash Read AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy
 effort: medium
 ---
 
@@ -88,7 +88,7 @@ When it buys nothing, skip it.
 
 4_context_gathering: |
   If a ClickUp ticket ID is mentioned (CU-xxx), fetch its details with
-  mcp__clickup__clickup_get_task.
+  mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task.
   If intent is unknown, ask ONE clarifying question.
 
 5_environment_setup: |

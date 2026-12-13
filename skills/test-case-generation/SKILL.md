@@ -2,7 +2,7 @@
 name: test-case-generation
 description: Generates a ClickUp Test Plan and its Test Cases for one requirement (user story, slice, task or bug) given as a ClickUp task ID or URL. Use it whenever someone shares a ClickUp task and asks for test cases, a test plan or QA coverage ("generar casos de prueba", "crear el test plan", "analiza este requerimiento y créame los TC", "necesito casos de prueba para esta tarea"), or pastes a clickup.com/t/… link and clearly wants QA test design. Always shows a validated dry-run and creates nothing without explicit approval. Not for manual test cases with no ClickUp source, API/Postman testing, or Playwright automation code.
 argument-hint: --ticket-id <id|url> [--us-id <id|url>] [--target <id|url>] [--dry-run]
-allowed-tools: Read Bash AskUserQuestion mcp__clickup__clickup_get_task mcp__clickup__clickup_filter_tasks mcp__clickup__clickup_create_task mcp__clickup__clickup_get_operators mcp__clickup__clickup_execute_operator mcp__clickup__clickup_get_workspace_hierarchy
+allowed-tools: Read Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_filter_tasks mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_operators mcp__plugin_axis-human-ai-toolbox_clickup__clickup_execute_operator mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy
 effort: medium
 ---
 
@@ -50,7 +50,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/test-case-generation/scripts/check-test-cases
 ## Step 2 — Fetch the task and its user story
 
 ```
-mcp__clickup__clickup_get_task {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task {
   task_id: "<ticket-id>",
   include: ["description", "custom_fields", "attachments", "subtasks"]
 }
@@ -72,10 +72,10 @@ Validate the reply as in Step 1 and fetch it with `clickup_get_task` (`include: 
 
 ## Step 3 — Check the QA task types (hard gate)
 
-Find the workspace id (the number in a `/t/<workspace>/<id>` link, or `mcp__clickup__clickup_get_workspace_hierarchy`). There is no dedicated tool for task types; the ClickUp MCP exposes them through its operator catalog, and it requires `mcp__clickup__clickup_get_operators` (`model_operators: ["task_type.list"]`) once before the first `clickup_execute_operator` call. Its result is only that discovery; then:
+Find the workspace id (the number in a `/t/<workspace>/<id>` link, or `mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy`). There is no dedicated tool for task types; the ClickUp MCP exposes them through its operator catalog, and it requires `mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_operators` (`model_operators: ["task_type.list"]`) once before the first `clickup_execute_operator` call. Its result is only that discovery; then:
 
 ```
-mcp__clickup__clickup_execute_operator {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_execute_operator {
   model: "task_type", operator: "list",
   parameters: { workspace_id: <id> },
   query: "task_types[*].name"
@@ -170,7 +170,7 @@ Work out what the reply (or `--target`) is, in this order:
 Resolve the destination:
 
 - **Test Scenario** → the new Test Plan is its subtask.
-- **List** → `mcp__clickup__clickup_filter_tasks` with `list_ids: [<list>]`, `subtasks: false`, `include_closed: true` (read every page) returns the root tasks, without description or task type. Shortlist the ones whose name shares the story's key words (scenarios are often a shortened feature name, e.g. `Tables New Filter` for the story `Tables – New filter UX across all platform tables`), then confirm each with `clickup_get_task` (`include: ["description"]`): it is the scenario when its task type is `Test Scenario` and its description links the story id. Found → use it. Not found → propose creating `Test Scenario` `<story title>` with the description below, and include it in the dry-run.
+- **List** → `mcp__plugin_axis-human-ai-toolbox_clickup__clickup_filter_tasks` with `list_ids: [<list>]`, `subtasks: false`, `include_closed: true` (read every page) returns the root tasks, without description or task type. Shortlist the ones whose name shares the story's key words (scenarios are often a shortened feature name, e.g. `Tables New Filter` for the story `Tables – New filter UX across all platform tables`), then confirm each with `clickup_get_task` (`include: ["description"]`): it is the scenario when its task type is `Test Scenario` and its description links the story id. Found → use it. Not found → propose creating `Test Scenario` `<story title>` with the description below, and include it in the dry-run.
 - **Test Plan** → no new plan; the TCs become its subtasks. Fetch it with `include: ["subtasks"]`, then for its existing `TCNN` subtasks:
   - drop generated TCs that cover the same behaviour as an existing one (list them as "Already covered")
   - renumber the rest from the next free number and re-run Step 5's check with `--start <next>`
@@ -226,7 +226,7 @@ Anything but an explicit "Create them" creates nothing.
 
 ## Step 8 — Create (only after yes)
 
-In this order, each with `mcp__clickup__clickup_create_task` in the destination's `list_id`:
+In this order, each with `mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task` in the destination's `list_id`:
 
 `task_type` takes the task type **name** (the ClickUp MCP resolves it, and fails if the type does not exist); do not switch it to the REST API's numeric `custom_item_id`.
 

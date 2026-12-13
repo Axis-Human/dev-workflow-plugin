@@ -2,7 +2,7 @@
 name: create-task
 description: Creates a ClickUp task from raw input (client message, rough idea, or transcribed audio) by classifying it into one of 5 task types ([US], [BUG], [IMP], [TASK], [SPIKE]), filling out the standardized template, and submitting it to ClickUp.
 argument-hint: [--input "<raw description>" | --type <US|BUG|IMP|TASK|SPIKE>]
-allowed-tools: Read Bash AskUserQuestion mcp__clickup__clickup_get_workspace_hierarchy mcp__clickup__clickup_create_task
+allowed-tools: Read Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task
 effort: medium
 ---
 
@@ -116,7 +116,7 @@ Incorporate any requested changes. Repeat if necessary until the user confirms.
 Fetch the workspace hierarchy to identify the correct list:
 
 ```
-mcp__clickup__clickup_get_workspace_hierarchy
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy
 ```
 
 Present the available spaces and lists in a readable format. Use `AskUserQuestion` to ask:
@@ -132,7 +132,7 @@ Skip this step if the user already specified a list name or ID in the original i
 Create the task using:
 
 ```
-mcp__clickup__clickup_create_task {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task {
   list_id: "<selected list id>",
   name: "<ticket title>",
   description: "<full ticket body in markdown — all sections>"

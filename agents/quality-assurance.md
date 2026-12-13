@@ -16,8 +16,8 @@ tools:
   - Write
   - Bash
   - AskUserQuestion
-  - mcp__clickup__clickup_get_task
-  - mcp__clickup__clickup_create_task_comment
+  - mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task
+  - mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task_comment
   - TaskCreate
   - TaskUpdate
 skills:

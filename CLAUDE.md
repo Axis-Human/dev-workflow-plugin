@@ -49,7 +49,7 @@ The merge is idempotent (checks for the exact command string before appending). 
 
 Skills and agents reference MCP tools by name in their `tools:` / `allowed-tools:` frontmatter:
 
-- `mcp__clickup__*` — ticket reads, task and subtask creation.
+- `mcp__plugin_axis-human-ai-toolbox_clickup__*` — ticket reads, task and subtask creation.
 - `mcp__github__*` — PR creation, repo operations.
 
 These MCP servers are configured on the _user's_ Claude Code installation, not this repo. When editing a skill or agent that uses an MCP tool, verify the tool name matches what the MCP server actually exposes — a typo here fails silently at runtime in the user's session.

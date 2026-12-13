@@ -2,7 +2,7 @@
 name: implement-task
 description: Implements a task end-to-end. Given a ClickUp ticket ID or a plain description, reads the project context, builds a file-level implementation plan, writes the code, runs verification, commits, and opens a PR. Use when you want an agent to autonomously work on a well-scoped task.
 argument-hint: [--ticket-id <id>] [--description "<text>"]
-allowed-tools: Glob Read Grep Write Edit Bash AskUserQuestion mcp__clickup__clickup_get_task mcp__github__create_pull_request TaskCreate TaskUpdate
+allowed-tools: Glob Read Grep Write Edit Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__github__create_pull_request TaskCreate TaskUpdate
 effort: high
 ---
 
@@ -28,7 +28,7 @@ Parse `$ARGUMENTS` for `--ticket-id` and `--description`.
 Fetch the task from ClickUp:
 
 ```
-mcp__clickup__clickup_get_task { task_id: "<ticket-id>" }
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task { task_id: "<ticket-id>" }
 ```
 
 Extract: `name`, `description`, `status`, `assignees`, and `subtasks` (the list of child task objects, if any).
@@ -44,7 +44,7 @@ This is a parent task. Switch to the multi-subtask flow in Step 1b. Do not treat
 Fetch each subtask in full:
 
 ```
-mcp__clickup__clickup_get_task { task_id: "<subtask-id>" }
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task { task_id: "<subtask-id>" }
 ```
 
 Build an ordered list `SUBTASK_LIST` preserving the ClickUp order. For each subtask, parse its description using the 8-section plan-expert template if present (Context, What to implement, Where, Acceptance criteria, Out of scope, Technical notes, Depends on, Definition of done).

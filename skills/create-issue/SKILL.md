@@ -2,7 +2,7 @@
 name: create-issue
 description: Acts as an issue triager to gather all required information for a bug or issue, creates a ticket in ClickUp, and then creates an issue in GitHub natively using the templates.
 argument-hint: [--title "<issue title>" | --description "<initial issue description>"]
-allowed-tools: Bash AskUserQuestion mcp__clickup__clickup_get_workspace_hierarchy mcp__clickup__clickup_create_task mcp__github__issue_write
+allowed-tools: Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task mcp__github__issue_write
 effort: medium
 ---
 
@@ -89,13 +89,13 @@ Once the issue spec is confirmed, create it in ClickUp.
 
 1. Fetch the workspace hierarchy to let the user pick the target list:
    ```
-   mcp__clickup__clickup_get_workspace_hierarchy
+   mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy
    ```
    Present the available spaces and lists. Use `AskUserQuestion` to ask: "Which list should I create this ClickUp task in?" (Skip if the user previously specified the list, or if it is already known).
 
 2. Create the task with:
    ```
-   mcp__clickup__clickup_create_task {
+   mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task {
      list_id: "<selected list id>",
      name: "<Issue Title>",
      description: "<full issue spec in markdown>"

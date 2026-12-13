@@ -15,11 +15,11 @@ tools:
   - Skill
   - TaskCreate
   - TaskUpdate
-  - mcp__clickup__clickup_get_task
-  - mcp__clickup__clickup_create_task
-  - mcp__clickup__clickup_get_workspace_hierarchy
-  - mcp__clickup__clickup_filter_tasks
-  - mcp__clickup__clickup_create_task_comment
+  - mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task
+  - mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task
+  - mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy
+  - mcp__plugin_axis-human-ai-toolbox_clickup__clickup_filter_tasks
+  - mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task_comment
 skills:
   - lessons-learned-check
   - create-task

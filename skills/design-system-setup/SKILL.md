@@ -1,7 +1,7 @@
 ---
 name: design-system-setup
 description: End-to-end design system setup. Runs design-expert to extract and document all design information, then runs design-system-docs to audit or plan the documentation tooling that fits the stack, and finally uses plan-expert to create a parent ClickUp ticket with all execution subtasks. Use when starting or improving the design system in a project.
-allowed-tools: Glob Read Grep Write Bash AskUserQuestion mcp__clickup__clickup_get_workspace_hierarchy mcp__clickup__clickup_get_task mcp__clickup__clickup_create_task TaskCreate TaskUpdate
+allowed-tools: Glob Read Grep Write Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task TaskCreate TaskUpdate
 effort: high
 ---
 
@@ -70,7 +70,7 @@ Before fetching anything, use `AskUserQuestion` to ask the user for their ClickU
 Then fetch the workspace hierarchy to resolve available spaces and lists:
 
 ```
-mcp__clickup__clickup_get_workspace_hierarchy {}
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy {}
 ```
 
 Use the hierarchy response to find the workspace that matches `WORKSPACE_INPUT` (by name or ID). If no match is found, inform the user and ask them to confirm the workspace name or ID before continuing.
@@ -96,7 +96,7 @@ Build the ticket description from `PHASE2_OUTPUT`:
 - Section B: summarize current documentation state and include the phase overview
 
 ```
-mcp__clickup__clickup_create_task {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task {
   list_id: "<LIST_ID>",
   name: "<ticket title>",
   description: "<summary from PHASE2_OUTPUT>"

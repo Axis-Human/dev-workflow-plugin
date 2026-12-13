@@ -2,7 +2,7 @@
 name: lessons-learned-check
 description: Searches the agency's "Lecciones aprendidas" ClickUp list for lessons about features similar to the one being discovered, scores each from 0 to 1, offers the strong (> 0.8) and low-confidence (> 0.7) matches with an explanation, and asks whether to continue the discovery or reuse what already exists. Runs at the start of every feature discovery.
 argument-hint: [--input "<feature idea>"] [--project "<project name>"] [--list-id <clickup list id>]
-allowed-tools: Read Bash AskUserQuestion mcp__clickup__clickup_filter_tasks mcp__clickup__clickup_get_task mcp__clickup__clickup_create_task_comment
+allowed-tools: Read Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_filter_tasks mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task_comment
 effort: medium
 ---
 
@@ -35,10 +35,10 @@ Parse `$ARGUMENTS`:
 
 ## Step 2 — Load the lessons
 
-1. `mcp__clickup__clickup_filter_tasks` with `list_ids: [<list-id>]` and `include_closed: true`. Read every page: pass `page` (0, 1, 2, …) and stop only when the response says it is the last one (`has_more: false` or `last_page: true`, depending on the ClickUp MCP version). Never score from the first page alone.
+1. `mcp__plugin_axis-human-ai-toolbox_clickup__clickup_filter_tasks` with `list_ids: [<list-id>]` and `include_closed: true`. Read every page: pass `page` (0, 1, 2, …) and stop only when the response says it is the last one (`has_more: false` or `last_page: true`, depending on the ClickUp MCP version). Never score from the first page alone.
 2. If the call fails or the ClickUp MCP server is unavailable, report `⚠ Could not read the lessons-learned list (<reason>). Skipping the check.` and return `{ DECISION: "continue", MATCHES: [] }`. Never block the discovery on this.
 3. Shortlist by title: drop lessons whose title is clearly about a different subject (team process, estimation habits, communication) when the idea is a product feature, and vice versa. Keep anything plausible — when unsure, keep it.
-4. For each shortlisted lesson, `mcp__clickup__clickup_get_task` with `include: ["description", "custom_fields"]`. Read:
+4. For each shortlisted lesson, `mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task` with `include: ["description", "custom_fields"]`. Read:
    - **Project** and **Category** custom fields. Both are `drop_down` fields: use the option's **name**, never a number. If `value` is an object, take `value.name`; if it is a number, it is the option's `orderindex` — resolve it with `type_config.options.find((o) => o.orderindex === value)?.name`. No value, or an index with no matching option → `Sin proyecto` / `Sin categoría`.
    - The body, usually *Qué pasó* / *Qué se aprendió* / *Recomendación*. Headings vary (e.g. *Qué aprendimos*, *Qué haríamos distinto*); treat the last one as the recommendation.
 
@@ -149,7 +149,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/lessons-learned-check/scripts/check-report.mj
 COMMENT
 ```
 
-`PASS` → post it with `mcp__clickup__clickup_create_task_comment` on the selected lesson's task id. `FAIL` → fix and check again; never post a comment that has not passed. If posting fails, say so in one line and continue — never block on it. This comment is the only thing this skill ever writes.
+`PASS` → post it with `mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task_comment` on the selected lesson's task id. `FAIL` → fix and check again; never post a comment that has not passed. If posting fails, say so in one line and continue — never block on it. This comment is the only thing this skill ever writes.
 
 ---
 

@@ -2,7 +2,7 @@
 name: backlog-proposal
 description: Turns a rough feature idea into a complete backlog proposal — problem, evidence, affected users, proposed solution, value, scope, technical analysis, estimate, risks, and open questions — using the agency's Backlog Proposal template. Pulls the project's roles, modules, and domain vocabulary from the project's ClickUp space, then writes the proposal locally and/or publishes it as a ClickUp doc page. Use before a feature enters the backlog, not to create an implementation ticket.
 argument-hint: [--project "<space or project name>"] [--doc-id <clickup doc id>] [--parent-page-id <clickup page id>] [--input "<rough idea>"] [--output local|clickup|both]
-allowed-tools: Read Write Bash AskUserQuestion mcp__clickup__clickup_get_workspace_hierarchy mcp__clickup__clickup_search mcp__clickup__clickup_list_document_pages mcp__clickup__clickup_get_document_pages mcp__clickup__clickup_create_document_page Skill
+allowed-tools: Read Write Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy mcp__plugin_axis-human-ai-toolbox_clickup__clickup_search mcp__plugin_axis-human-ai-toolbox_clickup__clickup_list_document_pages mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_document_pages mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_document_page Skill
 effort: medium
 ---
 
@@ -39,7 +39,7 @@ asking anything about the idea itself.
 ### 1a. Verify access
 
 ```
-mcp__clickup__clickup_get_workspace_hierarchy
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy
 ```
 
 **If the call fails or the ClickUp MCP server is not available, stop here.** Report:
@@ -73,9 +73,9 @@ getting this wrong poisons every section downstream:
 ## Step 2 — Pull the project's vocabulary from ClickUp
 
 Find the space's documentation hub and read what the proposal needs. Use
-`mcp__clickup__clickup_search` scoped to the space, then
-`mcp__clickup__clickup_list_document_pages` to see the doc tree and
-`mcp__clickup__clickup_get_document_pages` to read the relevant pages.
+`mcp__plugin_axis-human-ai-toolbox_clickup__clickup_search` scoped to the space, then
+`mcp__plugin_axis-human-ai-toolbox_clickup__clickup_list_document_pages` to see the doc tree and
+`mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_document_pages` to read the relevant pages.
 
 Look for pages along these lines — names vary per project, match on intent:
 
@@ -225,7 +225,7 @@ If `--output` was passed, honor it. Otherwise ask with `AskUserQuestion`:
 Confirm the destination resolved in Step 2 (`--parent-page-id` overrides it), then:
 
 ```
-mcp__clickup__clickup_create_document_page {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_document_page {
   document_id: "<doc id>",
   parent_page_id: "<parent page id>",
   name: "<proposal title>",

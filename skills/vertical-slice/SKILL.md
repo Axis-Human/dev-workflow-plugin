@@ -2,7 +2,7 @@
 name: vertical-slice
 description: Developer-only. Splits one complete ClickUp user story ([US]) into thin vertical slices, numbered in implementation order. Each is independently deployable (≤2 working days, ≤24 files), sized against the repo's merged-PR history and the list's ClickUp time-in-status. After confirmation it creates them as subtasks on the story. Rejects anything that is not a complete user story.
 argument-hint: --ticket-id <id> [--window-days <n>] [--dry-run]
-allowed-tools: Read Grep Glob Bash AskUserQuestion TaskCreate mcp__clickup__clickup_get_task mcp__clickup__clickup_get_task_time_in_status mcp__clickup__clickup_filter_tasks mcp__clickup__clickup_get_bulk_tasks_time_in_status mcp__clickup__clickup_create_task mcp__clickup__clickup_add_task_link mcp__clickup__clickup_update_task
+allowed-tools: Read Grep Glob Bash AskUserQuestion TaskCreate mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task_time_in_status mcp__plugin_axis-human-ai-toolbox_clickup__clickup_filter_tasks mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_bulk_tasks_time_in_status mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_add_task_link mcp__plugin_axis-human-ai-toolbox_clickup__clickup_update_task
 effort: high
 disable-model-invocation: true
 ---
@@ -59,7 +59,7 @@ No `--ticket-id` → stop and ask for one. There is no free-text input.
 Fetch the story:
 
 ```
-mcp__clickup__clickup_get_task {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task {
   task_id: "<ticket-id>",
   include: ["description", "subtasks", "custom_fields", "dependencies"]
 }
@@ -108,7 +108,7 @@ fetch it with `clickup_get_task` (include `description`) and note its number, it
 **1d. Readiness signal** (never blocks):
 
 ```
-mcp__clickup__clickup_get_task_time_in_status { task_id: "<ticket-id>" }
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task_time_in_status { task_id: "<ticket-id>" }
 ```
 
 Warn in one line when the story spent a long time in a blocked or refinement status, or moved
@@ -159,7 +159,7 @@ Two sources, both read-only. Say in one line which ones you used.
 **4a. ClickUp time-in-status.** From the story's task, take its folder ID (or its list ID when it has no folder). Fetch tasks closed inside the window:
 
 ```
-mcp__clickup__clickup_filter_tasks {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_filter_tasks {
   folder_ids: ["<folder id>"],      // or list_ids: ["<list id>"]
   include_closed: true,
   date_closed_from: "<today minus window, YYYY-MM-DD>",
@@ -172,7 +172,7 @@ Follow `has_more` / `next_page` until done, keep tasks that have a closed date, 
 most recently closed. Fetch their history in one call:
 
 ```
-mcp__clickup__clickup_get_bulk_tasks_time_in_status { task_ids: ["<id>", …] }
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_bulk_tasks_time_in_status { task_ids: ["<id>", …] }
 ```
 
 Map every status name in the response to one of **Backlog, Active, Review, QA, Done**. Propose the
@@ -380,7 +380,7 @@ local tasks.
 Create the slices in order, 1 → N, so they list top to bottom in implementation order:
 
 ```
-mcp__clickup__clickup_create_task {
+mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task {
   list_id: "<the story's list id>",
   parent: "<ticket-id>",
   name: "[SLICE <n>/<N>] <title>",
@@ -392,7 +392,7 @@ After creating each one:
 
 1. For a found counterpart, link the two tasks (non-blocking: either side can ship first behind a flag):
    ```
-   mcp__clickup__clickup_add_task_link { task_id: "<new slice id>", links_to: "<counterpart id>" }
+   mcp__plugin_axis-human-ai-toolbox_clickup__clickup_add_task_link { task_id: "<new slice id>", links_to: "<counterpart id>" }
    ```
 2. Read the task back with `clickup_get_task`. Its plain-text content must not contain the literal text `## Definition of Done` or `**Scope:**`. Both come only from the template, never from code blocks, so finding either means the markdown was not rendered. If it does, report that the slice's formatting did not render and stop creating further slices.
 
@@ -403,7 +403,7 @@ After creating each one:
 3. Put `# <new task name>` on top and run `check-slice.mjs` on the result with its `--n` and the new `--total`. On `FAIL`, don't write it: list its edits in the report instead.
 4. Write it back:
    ```
-   mcp__clickup__clickup_update_task {
+   mcp__plugin_axis-human-ai-toolbox_clickup__clickup_update_task {
      task_id: "<earlier slice id>",
      name: "[SLICE <n>/<new N>] <title>",
      markdown_description: "<updated description, from '## Slice' to the end>"
