@@ -1,154 +1,43 @@
 ---
 name: design-system-setup
-description: End-to-end design system setup. Runs design-expert to extract and document all design information, then runs design-system-docs to audit or plan the documentation tooling that fits the stack, and finally uses plan-expert to create a parent ClickUp ticket with all execution subtasks. Use when starting or improving the design system in a project.
+description: Use when starting or improving the design system of a project end to end. Documents design tokens with design-expert, audits or plans component documentation with design-system-docs, then turns the result into a task plan (ClickUp parent ticket with subtasks, or local tasks) with plan-expert.
 allowed-tools: Glob Read Grep Write Bash AskUserQuestion mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_task mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task TaskCreate TaskUpdate
 effort: high
 ---
 
 # design-system-setup
 
-You are a design system orchestrator. You run three skills in sequence within this context. The skills are preloaded — execute their instructions directly, do not spawn subagents.
+## Goal
 
----
+Professionalize the project's design system in one run: a current `DESIGN.md`, an audit or plan for component documentation that fits the stack, and an execution plan the team can pick up.
 
-## Phase 1 — Design Documentation (`design-expert`)
+## Why this way
 
-Run the full `design-expert` skill as defined in its SKILL.md.
+The three stages feed each other: `DESIGN.md` gives the documentation plan its tokens, and the documentation output is the raw material for the task plan. Running them in sequence in one context keeps that output available without re-reading. The user decides only how to track the work; everything else follows from the previous stage, so there are no continue-or-stop questions between stages.
 
-This means:
-- Read `AGENTS.md` and `DESIGN.md` if they exist
-- Run the complete file discovery (Steps 2a–2e) and deep extraction (Steps 3a–3g) — do not skip any scan step
-- Write or update `DESIGN.md` at the project root
-- Complete the Step 5 confirmation output
+## Done when
 
-Once `DESIGN.md` has been written or updated, store its full content as `DESIGN_MD_CONTENT` and proceed to Phase 2. Do not ask the user whether to continue.
+- **Documentation:** `DESIGN.md` was written or updated by running the `design-expert` skill in full (its scan is never shortcut).
+- **Audit or plan:** the `design-system-docs` skill ran in full and its output was shown to the user. For stacks Storybook does not support (Blade, Livewire, Twig, ERB), that output is an app-served gallery plan.
+- **Tracking:** the user chose a tracking mode (ClickUp, local files, or skip) and:
+  - ClickUp: the workspace and destination list were confirmed with the user, a parent ticket was created (title "Improve Storybook implementation" when a Storybook audit ran, "Set up design system documentation" otherwise, naming the tool chosen for the stack), and `plan-expert` created the subtasks from the Phase 2 output after its own confirmation step.
+  - Local files: `plan-expert` created local tasks from the Phase 2 output after its own confirmation step.
+  - Skip: no tracking was created.
+- The closing summary reports what happened in each stage (DESIGN.md written or updated; audit issue counts or plan phases; parent ticket URL and subtask count, local task count, or skipped) and ends there, with no follow-up offers.
 
----
+## How to approach it
 
-## Phase 2 — Documentation Audit or Plan (`design-system-docs`)
+Run the three skills inside this context; their instructions are already available, so execute them directly instead of spawning sub-agents. Pass the full documentation output to `plan-expert` as its `--description`, plus `--ticket-id <parent ticket>` in the ClickUp case.
 
-Run the full `design-system-docs` skill as defined in its SKILL.md.
+For ClickUp, ask for the workspace name or ID as free text, resolve it with `clickup_get_workspace_hierarchy`, and offer at most 6 lists (plus "Other (type list ID)") for the parent ticket. If the workspace does not match, confirm it with the user before continuing. Summarize the audit findings (Storybook case) or the current documentation state plus the phase overview (plan case) in the ticket description.
 
-This means:
-- Detect whether Storybook is present (Step 2a) and whether Markdown docs exist (Step 2b)
-- Branch to Section A (Storybook audit) or Section B (implementation plan) accordingly.
-  Section B is stack-aware: it plans Storybook only where Storybook runs. For stacks it
-  does not support — Blade among them — it plans an app-served component gallery instead.
-- Complete all audit sub-steps or plan phases in full
-- Output the full report or plan
+## Limits
 
-Once the skill completes, capture the entire output as `PHASE2_OUTPUT`. This is the raw material for Phase 3.
+- Do not change UI component code; that belongs to implementation work. This skill documents and plans.
+- Do not assume design intent without scanning source files; unscanned assumptions end up in `DESIGN.md` as facts.
+- Do not skip the confirmation step inside `plan-expert`; it owns approval of the subtask list, and creating tickets the user has not seen is hard to undo.
+- Do not create the ClickUp ticket before the workspace and list are confirmed; a ticket in the wrong list pollutes someone else's backlog.
 
-Present the Phase 2 output to the user, then use `AskUserQuestion` with:
-- Header: "Plan the work"
-- Question: "How would you like to track the tasks for this work?"
-- Options:
-  - `ClickUp` — create a parent ticket and subtasks in ClickUp
-  - `Local files` — generate a task plan as local Markdown files
-  - `Skip` — no task tracking, finish here
+## Resources
 
-Capture the choice as `TASK_MODE` and proceed to Phase 3.
-
----
-
-## Phase 3 — Task Creation (`plan-expert`)
-
-If `TASK_MODE` is `Skip`, go directly to [Finish](#finish).
-
----
-
-### Branch A — ClickUp (`TASK_MODE = ClickUp`)
-
-#### 3A.1 — Ask for workspace and list
-
-Before fetching anything, use `AskUserQuestion` to ask the user for their ClickUp workspace name or ID:
-
-- Header: "ClickUp workspace"
-- Question: "Which ClickUp workspace should this ticket be created in? Enter the workspace name or ID."
-- Accept free-form text. Capture the answer as `WORKSPACE_INPUT`.
-
-Then fetch the workspace hierarchy to resolve available spaces and lists:
-
-```
-mcp__plugin_axis-human-ai-toolbox_clickup__clickup_get_workspace_hierarchy {}
-```
-
-Use the hierarchy response to find the workspace that matches `WORKSPACE_INPUT` (by name or ID). If no match is found, inform the user and ask them to confirm the workspace name or ID before continuing.
-
-Once the workspace is resolved, use `AskUserQuestion` to ask the user to pick the destination list:
-
-- Header: "ClickUp list"
-- Question: "Which list should the parent ticket be created in?"
-- Options: build from the resolved workspace hierarchy (Space → Folder → List). Show at most 6 options; include an "Other (type list ID)" option for anything not listed.
-
-Capture the selected value as `LIST_ID`. Do not proceed to 3A.2 until both `WORKSPACE_INPUT` and `LIST_ID` are confirmed.
-
-#### 3A.2 — Create the parent ticket
-
-Determine the ticket title based on the Phase 2 branch:
-
-- **Storybook already exists (Section A was run):** `"Improve Storybook implementation"`
-- **No Storybook found (Section B was run):** `"Set up design system documentation"` —
-  name the tool Section B actually chose for this stack in the ticket body
-
-Build the ticket description from `PHASE2_OUTPUT`:
-- Section A: summarize critical issues, improvements, and coverage gaps
-- Section B: summarize current documentation state and include the phase overview
-
-```
-mcp__plugin_axis-human-ai-toolbox_clickup__clickup_create_task {
-  list_id: "<LIST_ID>",
-  name: "<ticket title>",
-  description: "<summary from PHASE2_OUTPUT>"
-}
-```
-
-Capture `PARENT_TICKET_ID` and `PARENT_TICKET_URL`.
-
-#### 3A.3 — Execute `plan-expert`
-
-Run the full `plan-expert` skill as defined in its SKILL.md, passing:
-
-- `--ticket-id <PARENT_TICKET_ID>`
-- `--description "<PHASE2_OUTPUT>"` — pass the full Phase 2 output so plan-expert has complete context
-
-The skill will present the subtask plan for confirmation, wait for approval, then create all subtasks on the parent ticket. Do not skip the confirmation step — `plan-expert` owns it.
-
----
-
-### Branch B — Local files (`TASK_MODE = Local files`)
-
-#### 3B.1 — Execute `plan-expert`
-
-Run the full `plan-expert` skill as defined in its SKILL.md, passing only:
-
-- `--description "<PHASE2_OUTPUT>"` — pass the full Phase 2 output as the planning input
-
-The skill will decompose the work into subtasks, present the plan for confirmation, and on approval create local task files for the session. Do not skip the confirmation step — `plan-expert` owns it.
-
----
-
-## Finish
-
-Once all phases are complete, output this summary and stop:
-
-```
-## Design System Setup Complete
-
-### Phase 1 — Design Documentation
-DESIGN.md was written / updated at the project root.
-
-### Phase 2 — Documentation
-[Storybook audit completed — X critical issues, Y improvements identified]
-  OR
-[Documentation plan produced — 5 phases defined, tooling chosen for the stack]
-
-### Phase 3 — Task Plan
-[ClickUp] Parent ticket: <PARENT_TICKET_URL> — Subtasks created: <count>
-  OR
-[Local files] <count> tasks created for this session
-  OR
-[Skipped]
-```
-
-Do not suggest further steps or offer to continue.
+- `design-expert`, `design-system-docs` and `plan-expert` skills: the three stages this skill runs.
