@@ -38,7 +38,7 @@ Each run is a full Claude session. 7 cases × 3 runs × 2 arms is 42 sessions, s
 - **What a baseline contains:** `aggregate-result.json` and `report.html` embed the full transcripts of every run, including session ids and the absolute paths of the machine that ran it. They are committed on purpose, so a result can be audited and compared later; run the suite from a checkout whose path you are fine publishing.
 - **Full run:** `evals/baselines/v<plugin version>/`, committed with the code. It holds `aggregate-result.json` (scores, cost, turns and time per run), `report.html`, and `run-info.json` (plugin version, commit, Claude Code version, dates and exit code). The script refuses to run with uncommitted changes, so the result always matches a commit, and refuses to overwrite an existing version: bump the version in `.claude-plugin/plugin.json` first.
 - **Half baseline:** the whole suite rarely fits in one 5-hour usage window, so `evals/run.sh --tag plain` (cases `01`–`07`) and `evals/run.sh --tag command` (cases `11`–`14`) can be run apart, even in different windows. Each goes to `evals/baselines/v<plugin version>/<tag>/` with the same files and the same checks.
-- **Pilot:** any other run with `--case`, `--tag` or `--runs` (for example `evals/run.sh --case '07-*' --runs 1`) goes to `evals/results/`, which git ignores, so it never replaces a baseline.
+- **Pilot:** any other run with `--case`, `--tag` or `--runs` (for example `evals/run.sh --case should-not-orchestrate --runs 1`; `--case` matches the case `name` in `case.yaml`, not its folder) goes to `evals/results/`, which git ignores, so it never replaces a baseline.
 
 An exit code of 1 only means a case scored below 1.0; the result is still stored.
 
