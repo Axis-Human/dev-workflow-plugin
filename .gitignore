@@ -4,3 +4,6 @@
 
 # Benchmark results
 evals/results/
+
+# Local ODD feature notes; not shipped with the plugin.
+odd/

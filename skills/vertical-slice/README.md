@@ -13,7 +13,7 @@ Every slice:
 - has the same structure every time, taken from [`templates/clickup/vertical_slice_template.md`](../../templates/clickup/vertical_slice_template.md)
 
 **Developers only.** The skill is for engineers, developers, tech leads and CTOs. It only runs when
-someone types `/vertical-slice`. The router, `orchestrate` and other agents can't start it, because
+someone types `/vertical-slice`. `orchestrate` and other skills can't start it, because
 its frontmatter sets `disable-model-invocation: true`. Its first step also asks for the caller's
 role and stops for anyone else. Claude Code has no real role permissions, so this gate guides
 people rather than enforcing access.
@@ -184,17 +184,17 @@ Before slicing:
 
 - `/backlog-proposal` decides whether an idea earns a story.
 - `/create-task --type US` writes or fixes the story this skill needs.
-- `planning-features-agent` (through `orchestrate`) runs discovery for ideas that are still vague.
+- `/feature-discovery` runs discovery for ideas that are still vague.
 - `/init-project` and `wiki-query` give the stack and domain context the skill reads.
 - `/design-expert` produces the `DESIGN.md` used for design states.
 
 After slicing, for each slice:
 
 - `/plan-expert --ticket-id <slice>` gives a file-level breakdown.
-- `quick-task.js` / `implement.js` (through `orchestrate`) or `/implement-task --ticket-id <slice>` build it. You can also paste the slice's technical prompt into any agent session.
+- `/quick-task`, `/implement` or `/implement-task --ticket-id <slice>` build it. You can also paste the slice's technical prompt into any agent session.
 - `/create-draft-pr` opens the pull request.
 - `/code-review` and `/a11y-auditor` (for UI slices) review it.
-- `playwright-test-planner` turns the slice's Given–When–Then criteria into end-to-end tests.
+- `/e2e-tests` turns the slice's Given–When–Then criteria into end-to-end tests.
 
 ---
 

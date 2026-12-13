@@ -55,7 +55,7 @@ status=0
 claude plugin eval "$root" \
   --ablation with-without \
   --scaffold \
-  --allow-tools Bash Write Edit Workflow mcp__clickup mcp__plugin_axis-human-ai-toolbox_clickup \
+  --allow-tools Bash Write Edit Workflow mcp__plugin_axis-human-ai-toolbox_clickup \
   --judge-model sonnet \
   --no-publish \
   --output-dir "$out" \
