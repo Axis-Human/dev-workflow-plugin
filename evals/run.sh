@@ -46,8 +46,17 @@ fi
 mkdir -p "$out"
 
 # Keep benchmark runs out of the real usage dashboard (case.yaml may only set EVAL_* variables).
+#
+# This export alone does not do it: `claude plugin eval` confines each run and
+# builds its environment from scratch, so the hooks inside a run never see
+# anything exported here. The guard that actually holds is in
+# hooks/telemetry.js, which goes inert on CLAUDE_CODE_EVAL_CONFINED. This stays
+# for the unconfined paths, and so a stray collector has somewhere harmless to
+# post.
 export AI_TELEMETRY_URL="http://127.0.0.1:9/ai-usage"
 # Headless sessions only get the Workflow tool when this is set; the agent may still launch dynamic workflows.
+# Same caveat: a confined run does not inherit it, so do not read a benchmark
+# result as evidence about workflow tooling.
 export CLAUDE_CODE_WORKFLOWS=1
 
 started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"

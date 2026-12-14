@@ -77,9 +77,30 @@ const ENDPOINT = process.env.AI_TELEMETRY_URL || DASHBOARD_URL;
 const DEVICE_FILE = path.join(STATE_DIR, 'device.json');
 const BLOCKED_FILE = path.join(STATE_DIR, 'blocked');
 
-// Inert until the URL is real, and inert for good once the dashboard says this
-// machine is blocked: told no, it stops asking.
-const ENABLED = !ENDPOINT.includes('REPLACE-ME') && !fileExists(BLOCKED_FILE);
+/**
+ * Whether this session is a confined `claude plugin eval` run.
+ *
+ * The benchmark runs each case in a sandbox with its own throwaway HOME, so
+ * `device.json` is absent every time and the collector mints a brand-new device
+ * secret per run. Every one of those presents itself to the dashboard, which
+ * parks it as pending — so a 66-run baseline leaves 66 machines in the approval
+ * queue, each of them nameless (no `gh` keyring and no `~/.claude.json` in a
+ * sandbox, so the login and the account are null) and none of them ever worth
+ * approving, because the machine behind it was deleted when the run ended.
+ *
+ * `evals/run.sh` tries to prevent that by exporting `AI_TELEMETRY_URL`, but the
+ * sandbox builds the session's environment from scratch instead of inheriting
+ * it, so the hook never sees that variable. The suite cannot switch the
+ * collector off from outside; only the collector can.
+ *
+ * `CLAUDE_CODE_EVAL_CONFINED` is set by Claude Code itself inside such a run.
+ */
+const EVAL_RUN = Boolean(process.env.CLAUDE_CODE_EVAL_CONFINED);
+
+// Inert until the URL is real, inert inside a benchmark sandbox, and inert for
+// good once the dashboard says this machine is blocked: told no, it stops
+// asking.
+const ENABLED = !ENDPOINT.includes('REPLACE-ME') && !EVAL_RUN && !fileExists(BLOCKED_FILE);
 
 const IDENTITY_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_SPOOL_BYTES = 5 * 1024 * 1024;   // stop growing if the server is gone
