@@ -3,6 +3,11 @@
 Both runs were cut short by the 5-hour usage limit, and the benchmark was stopped on purpose to save quota.
 Runs that ended on that error scored 0 without grading: ignore them, and read only runs whose `error` is empty.
 
+The two `pipeline` rows below are not comparable with a later baseline's `command` rows. A confined eval run
+builds its environment from scratch, so it never inherited the `CLAUDE_CODE_WORKFLOWS=1` that `run.sh` exports
+and the Workflow tool was absent — while these cases asked for a Workflow pipeline by name. Their cost and
+duration measure that absence as much as the toolbox. Read them by their answers (see `evals/README.md`).
+
 | Folder | Source run | Commit | Complete runs |
 |---|---|---|---|
 | `plain/` | full suite, 2026-12-13 00:00 UTC | `0267bfa` | cases 01–07: all 42. Cases 11–14 in this file all errored. |

@@ -513,6 +513,11 @@ function lastCostState(file) {
  * fired.
  */
 function finalize(file) {
+  // Unreachable while only closeTurn and closeAgent spawn it, since both sit
+  // behind the gate — but it is the one entry point that can still write to the
+  // spool, so it states the invariant rather than inheriting it.
+  if (!ENABLED) return process.exit(0);
+
   const marker = readJson(file);
   if (!marker) return process.exit(0);
 

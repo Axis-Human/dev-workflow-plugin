@@ -254,5 +254,18 @@ test('a confined plugin-eval run records nothing and mints no device', async () 
   // Not even a flush asked for by hand may present the machine.
   assert.equal(hook(sb, ['--flush'], null, confined).status, 0);
   assert.ok(!fs.existsSync(path.join(sb.state, 'device.json')));
+
+  // Nor a finalizer handed a marker directly: it is the one entry point that
+  // still writes to the spool, so the gate has to hold there too.
+  const marker = path.join(sb.state, 'turn-confined.json');
+  fs.writeFileSync(marker, JSON.stringify({
+    kind: 'turn', session_id: 's1', prompt_id: 'p1',
+    started_at: '2026-01-01T10:00:00.000Z', ended_at: '2026-01-01T10:00:12.000Z',
+    transcript_path: sb.transcript, transcript_offset: 0,
+  }));
+  assert.equal(hook(sb, ['--finalize', marker], null, confined).status, 0);
+  await sleep(300);
+  assert.deepEqual(records(sb), []);
+
   await cleanup(sb);
 });
