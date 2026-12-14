@@ -6,7 +6,7 @@ Versions before 3.0.0 are in the git history.
 
 ### Added
 
-- `UserPromptSubmit` hook `hooks/orchestrate-nudge.js`: when a prompt looks like engineering work (a ClickUp ticket id or URL, or verbs such as implement, fix, refactor, review, test, in English or Spanish), it adds one line of context asking the agent to start with the `orchestrate` skill. It never blocks the prompt and stores nothing. It stays silent on slash commands, on prompts that name a toolbox skill (its full id, or `<name> skill` / `skill <name>`) and on prompts that open with a question word.
+- `UserPromptSubmit` hook `hooks/orchestrate-nudge.js`: when a prompt looks like engineering work (a ClickUp ticket id or URL, or verbs such as implement, fix, refactor, review, test, in English or Spanish), it adds one line of context asking the agent to start with the `orchestrate` skill. It never blocks the prompt and stores nothing. It stays silent on slash commands, on prompts that name a toolbox skill (its full id, or `<name> skill` / `skill <name>` / `skill de <name>`) and on prompts that open with a question word (`when` / `cuándo` only when the prompt ends in `?`).
 
 ## 3.0.0
 

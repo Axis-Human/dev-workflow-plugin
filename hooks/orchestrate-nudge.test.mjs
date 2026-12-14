@@ -34,10 +34,17 @@ test('nudges on a request that ends in a question mark', () => nudged('¿podés 
 test('stays silent when a skill is named by its short name', () => {
   silent('usá el skill bug-fix para esto');
   silent('use the code-review skill on this');
+  silent('usá la skill de bug-fix para esto');
 });
 test('stays silent on a question that opens with a question word', () => {
   silent('¿Cómo funciona el deploy en prod?');
   silent('how do I run the tests?');
+});
+test('treats "when" / "cuándo" as a question only with a question mark', () => {
+  silent('When do we deploy the build?');
+  silent('¿Cuándo corren los tests?');
+  nudged('When the build fails, fix it');
+  nudged('Cuando falle el build, arreglalo');
 });
 test('does not read "fixture" as the verb fix', () => silent('update the fixture'));
 

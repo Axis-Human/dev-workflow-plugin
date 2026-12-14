@@ -39,9 +39,12 @@ const WORK = word([
 
 // A prompt that opens with a question word asks, it does not ask for work.
 const QUESTION = new RegExp(
-  `^[¿¡\\s]*(how|what|why|where|which|who|when|c[oó]mo|qu[eé]|por qu[eé]|d[oó]nde|cu[aá]l\\p{L}*|qui[eé]n|cu[aá]ndo)${END}`,
+  `^[¿¡\\s]*(how|what|why|where|which|who|c[oó]mo|qu[eé]|por qu[eé]|d[oó]nde|cu[aá]l\\p{L}*|qui[eé]n)${END}`,
   'iu'
 );
+// "when" / "cuándo" also open conditional orders ("When the build fails, fix
+// it"), so they count as a question only when the prompt ends in "?".
+const CONDITIONAL = new RegExp(`^[¿¡\\s]*(when|cu[aá]ndo)${END}`, 'iu');
 
 // Skill folder names, so "the code-review skill" or "skill bug-fix" counts as
 // naming one. Only the folder list is read; an unreadable folder only loses this check.
@@ -57,7 +60,8 @@ function skillNames() {
 
 /**
  * Tells whether the prompt already names a toolbox skill: its full id, or a
- * skill name next to the word "skill" ("use the code-review skill", "skill bug-fix").
+ * skill name next to the word "skill" ("use the code-review skill", "skill bug-fix",
+ * "la skill de bug-fix").
  * @param {string} text The trimmed prompt.
  * @param {string[]} names Skill names, regex-escaped.
  * @returns {boolean} True when a skill is named.
@@ -66,7 +70,7 @@ function namesSkill(text, names) {
   if (text.includes('axis-human-ai-toolbox:')) return true;
   if (!names.length) return false;
   const name = `(${names.join('|')})`;
-  return new RegExp(`${START}(skills?\\s+${name}|${name}\\s+skills?)${END}`, 'iu').test(text);
+  return new RegExp(`${START}(skills?\\s+(de\\s+)?${name}|${name}\\s+skills?)${END}`, 'iu').test(text);
 }
 
 /**
@@ -83,6 +87,7 @@ function shouldNudge(prompt, names = skillNames()) {
   if (namesSkill(text, names)) return false;
   if (TICKET.test(text)) return true;
   if (QUESTION.test(text)) return false;
+  if (CONDITIONAL.test(text) && text.endsWith('?')) return false;
   return WORK.test(text);
 }
 
