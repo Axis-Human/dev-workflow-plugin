@@ -6,7 +6,7 @@
 	},
 	"metadata": {
 		"description": "Skills for software teams: engineering work from ticket to draft PR, bug fixes, refactors, code and accessibility review, project wiki, design system docs, and feature planning with ClickUp. Ships runtime guards and token telemetry.",
-		"version": "3.0.0"
+		"version": "3.1.0"
 	},
 	"plugins": [
 		{
@@ -16,7 +16,7 @@
 				"repo": "Axis-Human/dev-workflow-plugin"
 			},
 			"description": "Skills for software teams: engineering work from ticket to draft PR, bug fixes, refactors, code and accessibility review, project wiki, design system docs, and feature planning with ClickUp. Ships runtime guards and token telemetry.",
-			"version": "3.0.0",
+			"version": "3.1.0",
 			"author": {
 				"name": "Axis Human"
 			},

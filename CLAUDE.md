@@ -16,7 +16,7 @@ The plugin is consumed by end users via `claude plugin install` and runs inside 
 
 ## Architecture
 
-Since 3.0.0 the plugin has one primitive: **skills** (`skills/<name>/SKILL.md`). There are no sub-agents, no fixed JavaScript workflows and no prompt router. The session's own agent picks skills from their `description`, which states when the skill applies; the skill states the goal, why, when it is done, and its hard limits; the model decides how. Long detail lives in `skills/<name>/references/` and is read only when needed.
+Since 3.0.0 the plugin has one primitive: **skills** (`skills/<name>/SKILL.md`). There are no sub-agents, no fixed JavaScript workflows and no prompt router (`hooks/orchestrate-nudge.js` only adds one line of context to engineering prompts; it routes nothing). The session's own agent picks skills from their `description`, which states when the skill applies; the skill states the goal, why, when it is done, and its hard limits; the model decides how. Long detail lives in `skills/<name>/references/` and is read only when needed.
 
 - `orchestrate` is a short entry point for engineering work: project context (`AGENTS.md`, `WIKI.md`), ticket, branch, then the right skill.
 - `quick-task`, `implement`, `refactor` and `bug-fix` keep the team's `/quick-task`-style commands. They describe the expected outcome and point to `plan-expert`, `tests-first`, `implement-task`, `code-review` and `create-draft-pr`; they are not fixed pipelines.
@@ -37,6 +37,7 @@ If you rename the plugin, both files plus `README.md` and `install.sh` must be u
 `install.sh` installs the plugin via `claude plugin install` (and, for OpenCode, links the skills). The plugin bundles hooks in `hooks/hooks.json`:
 
 - `PreToolUse` → `hooks/guard.js` denies, with a reason for the agent: commits or pushes to main/master, writes to `.env` files, keys and credentials, `rm -r` outside the project, and merging PRs (`gh pr merge`, a PUT to `…/pulls/<n>/merge` through `gh api`, or a `merge_pull_request` MCP tool).
+- `UserPromptSubmit` → `hooks/orchestrate-nudge.js` adds one line of context pointing engineering prompts (ticket ids, implement/fix/refactor/review…) at the `orchestrate` skill; silent on slash commands and on anything else.
 - `UserPromptSubmit` / `SubagentStop` / `Stop` / `SessionEnd` → `hooks/telemetry.js` (token usage per turn, skill, workflow run and subscription; never prompt text, email or name).
 
 Hooks ship with the plugin, so updating the plugin updates them; there is nothing to merge into the user's settings.
