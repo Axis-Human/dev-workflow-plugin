@@ -25,6 +25,21 @@ test('nudges on a ClickUp URL', () => nudged('https://app.clickup.com/t/31625254
 test('nudges on English engineering verbs', () => nudged('Fix the broken login redirect'));
 test('nudges on Spanish engineering verbs', () => nudged('arreglá el tipado de los cambios'));
 test('nudges on a refactor request', () => nudged('refactor the table filters'));
+// Words ending in an accent have no ASCII \b; these pin the letter-aware edges.
+test('nudges on voseo "Revisá"', () => nudged('Revisá los cambios sin commitear antes de que lo suba.'));
+test('nudges on voseo "corregí"', () => nudged('corregí el tipado'));
+test('nudges on "revisión"', () => nudged('hacé una revisión del módulo'));
+test('nudges on a request that ends in a question mark', () => nudged('¿podés arreglar el login?'));
+
+test('stays silent when a skill is named by its short name', () => {
+  silent('usá el skill bug-fix para esto');
+  silent('use the code-review skill on this');
+});
+test('stays silent on a question that opens with a question word', () => {
+  silent('¿Cómo funciona el deploy en prod?');
+  silent('how do I run the tests?');
+});
+test('does not read "fixture" as the verb fix', () => silent('update the fixture'));
 
 test('stays silent on a slash command', () => silent('/axis-human-ai-toolbox:bug-fix login'));
 test('stays silent when a toolbox skill is named', () => silent('use axis-human-ai-toolbox:code-review on this'));
