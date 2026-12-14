@@ -46,6 +46,6 @@ An exit code of 1 only means a case scored below 1.0; the result is still stored
 
 1. Run `evals/run.sh` on the current plugin version: that is the baseline.
 2. On the migration branch, bump the plugin version, keep this `evals/` folder unchanged, and run it again.
-3. Compare the two `evals/baselines/v*/aggregate-result.json` per case: score, `costUsd`, turns and duration, plus the Δ against the no-plugin arm.
+3. Compare `evals/baselines/v*/<tag>/aggregate-result.json` per case (or `v*/aggregate-result.json` when a version was stored as a single run): score, `costUsd`, turns and duration, plus the Δ against the no-plugin arm.
 
 Only trust differences that are larger than the spread between the 3 runs of a case.
