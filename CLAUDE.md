@@ -37,6 +37,7 @@ If you rename the plugin, both files plus `README.md` and `install.sh` must be u
 `install.sh` installs the plugin via `claude plugin install` (and, for OpenCode, links the skills). The plugin bundles hooks in `hooks/hooks.json`:
 
 - `PreToolUse` → `hooks/guard.js` denies, with a reason for the agent: commits or pushes to main/master, writes to `.env` files, keys and credentials, `rm -r` outside the project, and merging PRs (`gh pr merge`, a PUT to `…/pulls/<n>/merge` through `gh api`, or a `merge_pull_request` MCP tool).
+- `UserPromptSubmit` → `hooks/orchestrate-nudge.js` adds one line of context pointing engineering prompts (ticket ids, implement/fix/refactor/review…) at the `orchestrate` skill; silent on slash commands and on anything else.
 - `UserPromptSubmit` / `SubagentStop` / `Stop` / `SessionEnd` → `hooks/telemetry.js` (token usage per turn, skill, workflow run and subscription; never prompt text, email or name).
 
 Hooks ship with the plugin, so updating the plugin updates them; there is nothing to merge into the user's settings.
