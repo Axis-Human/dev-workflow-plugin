@@ -23,7 +23,7 @@ function sandbox({ withAccount = false, seedIdentity = true } = {}) {
   return { home, state, transcript };
 }
 
-function hook(sb, args, input) {
+function hook(sb, args, input, extraEnv = {}) {
   return spawnSync(process.execPath, [HOOK, ...args], {
     input: input ? JSON.stringify(input) : '',
     encoding: 'utf8',
@@ -32,6 +32,7 @@ function hook(sb, args, input) {
       HOME: sb.home,
       AI_TELEMETRY_URL: 'http://127.0.0.1:9/ai-usage',
       AI_TELEMETRY_FINALIZE_DELAY_MS: '0',
+      ...extraEnv,
     },
   });
 }
@@ -222,5 +223,49 @@ test('without a gh login, github_login is null and the git email is never sent',
   let all = '';
   for (const f of fs.readdirSync(sb.state)) all += fs.readFileSync(path.join(sb.state, f), 'utf8');
   assert.ok(!all.includes('jane.doe@example.com'));
+  await cleanup(sb);
+});
+
+test('a confined plugin-eval run records nothing and mints no device', async () => {
+  const sb = sandbox();
+  // The sandbox the benchmark runs in has a throwaway HOME, so a device secret
+  // created here would be a machine nobody can ever approve: one dead row in
+  // the dashboard's queue per run. The suite cannot switch the collector off
+  // from outside — a confined run does not inherit AI_TELEMETRY_URL — so the
+  // marker Claude Code sets has to be enough on its own.
+  const confined = { CLAUDE_CODE_EVAL_CONFINED: '1', AI_TELEMETRY_URL: 'https://dashboard.example/api/ai-usage' };
+  const base = { session_id: 's1', prompt_id: 'p1', transcript_path: sb.transcript, cwd: sb.home };
+  const events = [
+    { hook_event_name: 'UserPromptSubmit', prompt: 'hola' },
+    { hook_event_name: 'SubagentStop', agent_id: 'a1', agent_type: 'x:y', agent_transcript_path: sb.transcript },
+    { hook_event_name: 'Stop' },
+    { hook_event_name: 'SessionEnd', reason: 'other' },
+  ];
+
+  for (const e of events) {
+    const res = hook(sb, [], { ...base, ...e }, confined);
+    assert.equal(res.status, 0, e.hook_event_name);
+    assert.equal(res.stdout, '', e.hook_event_name);
+  }
+
+  await sleep(500);
+  assert.deepEqual(records(sb), []);
+  assert.ok(!fs.existsSync(path.join(sb.state, 'device.json')), 'no device secret in a confined run');
+  // Not even a flush asked for by hand may present the machine.
+  assert.equal(hook(sb, ['--flush'], null, confined).status, 0);
+  assert.ok(!fs.existsSync(path.join(sb.state, 'device.json')));
+
+  // Nor a finalizer handed a marker directly: it is the one entry point that
+  // still writes to the spool, so the gate has to hold there too.
+  const marker = path.join(sb.state, 'turn-confined.json');
+  fs.writeFileSync(marker, JSON.stringify({
+    kind: 'turn', session_id: 's1', prompt_id: 'p1',
+    started_at: '2026-01-01T10:00:00.000Z', ended_at: '2026-01-01T10:00:12.000Z',
+    transcript_path: sb.transcript, transcript_offset: 0,
+  }));
+  assert.equal(hook(sb, ['--finalize', marker], null, confined).status, 0);
+  await sleep(300);
+  assert.deepEqual(records(sb), []);
+
   await cleanup(sb);
 });
