@@ -2,6 +2,12 @@
 
 Versions before 3.0.0 are in the git history.
 
+## 3.2.0
+
+### Changed
+
+- The `PreToolUse` guard no longer denies PR merges outright: `gh pr merge`, a PUT to `…/pulls/<n>/merge` through `gh api` and a `merge_pull_request` MCP tool now return `ask`, so the merge runs once you approve that call and still stops in a session with nobody to approve it. The other three rules (main/master, secrets, `rm -r` outside the project) stay denied.
+
 ## 3.1.0
 
 ### Added

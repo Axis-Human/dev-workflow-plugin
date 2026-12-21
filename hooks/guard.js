@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// PreToolUse guard. Denies a few irreversible or human-owned actions and always
+// PreToolUse guard. Stops a few irreversible or human-owned actions and always
 // says why, so the agent can explain it or pick another route.
-//   1. push/commit straight to main/master
-//   2. writes to secrets (.env, keys, credential files)
-//   3. rm -r outside the project
-//   4. merging PRs
+//   1. push/commit straight to main/master      (deny)
+//   2. writes to secrets (.env, keys, credential files)  (deny)
+//   3. rm -r outside the project                (deny)
+//   4. merging PRs                              (ask: the user may approve it)
 // Allowed = no stdout, exit 0. A guard bug must never block work, so invalid
 // input or any exception also allows (one line on stderr).
 'use strict';
@@ -18,11 +18,14 @@ const isSecret = (p) => {
   return !SAFE_ENV.test(b) && SECRET.test(b);
 };
 
+// Each rule carries the decision the hook returns and the reason the agent reads.
+// `deny` is final; `ask` puts the call to the user, who approves it or not — so a
+// merge the user has okayed goes through, and an unattended session merges nothing.
 const R = {
-  main: 'Changes reach the default branch (main/master) only through a reviewed pull request. Work on a feature branch and open a PR instead.',
-  secret: 'Secrets (.env files, private keys, credentials) are managed by people, never written by the agent. Ask the user to change them.',
-  rm: 'Deleting outside the project can destroy work that is not under version control here. Delete only paths inside the project.',
-  merge: 'Merging a pull request is a human decision. Leave the PR open and ask the user to merge it.',
+  main: { decision: 'deny', reason: 'Changes reach the default branch (main/master) only through a reviewed pull request. Work on a feature branch and open a PR instead.' },
+  secret: { decision: 'deny', reason: 'Secrets (.env files, private keys, credentials) are managed by people, never written by the agent. Ask the user to change them.' },
+  rm: { decision: 'deny', reason: 'Deleting outside the project can destroy work that is not under version control here. Delete only paths inside the project.' },
+  merge: { decision: 'ask', reason: 'Merging a pull request is the user\'s call: it needs their OK on this call. If they are not there to give it, leave the PR open and ask them to merge it.' },
 };
 
 function currentBranch(cwd) {
@@ -124,10 +127,10 @@ let raw = '';
 process.stdin.on('data', (d) => { raw += d; });
 process.stdin.on('end', () => {
   try {
-    const reason = decide(JSON.parse(raw));
-    if (reason) {
+    const rule = decide(JSON.parse(raw));
+    if (rule) {
       process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-        hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+        hookEventName: 'PreToolUse', permissionDecision: rule.decision, permissionDecisionReason: rule.reason } }));
     }
   } catch (e) {
     process.stderr.write(`guard: ignored internal error: ${e && e.message}\n`);

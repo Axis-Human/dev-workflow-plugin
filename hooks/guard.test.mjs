@@ -22,14 +22,17 @@ const mkRepo = (branch) => {
 const onMain = mkRepo('main');
 const onFeature = mkRepo('feat/x');
 
-const blocks = (input) => {
+const decides = (input, decision) => {
   const r = run(input);
   assert.equal(r.status, 0);
   const out = JSON.parse(r.stdout).hookSpecificOutput;
   assert.equal(out.hookEventName, 'PreToolUse');
-  assert.equal(out.permissionDecision, 'deny');
+  assert.equal(out.permissionDecision, decision);
   assert.ok(out.permissionDecisionReason.length > 0);
 };
+const blocks = (input) => decides(input, 'deny');
+// A merge is not denied: it goes to the user, who may approve it.
+const asks = (input) => decides(input, 'ask');
 const passes = (input) => {
   const r = run(input);
   assert.equal(r.status, 0);
@@ -76,13 +79,13 @@ test('guard 3: rm -rf outside the project', () => {
   passes(bash('rm /etc/foo', tmp));
 });
 
-test('guard 4: PR merge', () => {
-  blocks(bash('gh pr merge 12 --squash', tmp));
-  blocks({ tool_name: 'mcp__github__merge_pull_request', tool_input: {}, cwd: tmp });
-  blocks(bash('gh api -X PUT repos/o/r/pulls/37/merge', tmp));
-  blocks(bash('gh api --method PUT /repos/o/r/pulls/37/merge -f merge_method=squash', tmp));
-  blocks(bash('gh api -X PUT repos/o/r/pulls/37/merge?merge_method=squash', tmp));
-  blocks(bash('gh api -X PUT repos/o/r/pulls/37/merge/', tmp));
+test('guard 4: PR merge asks the user', () => {
+  asks(bash('gh pr merge 12 --squash', tmp));
+  asks({ tool_name: 'mcp__github__merge_pull_request', tool_input: {}, cwd: tmp });
+  asks(bash('gh api -X PUT repos/o/r/pulls/37/merge', tmp));
+  asks(bash('gh api --method PUT /repos/o/r/pulls/37/merge -f merge_method=squash', tmp));
+  asks(bash('gh api -X PUT repos/o/r/pulls/37/merge?merge_method=squash', tmp));
+  asks(bash('gh api -X PUT repos/o/r/pulls/37/merge/', tmp));
   passes(bash('gh api -X PUT repos/o/r/pulls/37/mergeable', tmp));
   passes(bash('gh api repos/o/r/pulls/37', tmp));
   passes(bash('gh api repos/o/r/pulls/37/merge', tmp));
