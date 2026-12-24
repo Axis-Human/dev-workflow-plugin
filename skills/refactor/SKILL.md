@@ -22,12 +22,14 @@ A refactor that changes behavior is a feature or a bug in disguise, and reviewer
 - tests-first only to add characterization tests where the current behavior is not covered, before restructuring. They must pass on the untouched code.
 - implement-task for the edits, running the suite after each meaningful step.
 - code-review once at the end, checking explicitly that behavior is preserved (same public signatures, outputs and side effects, or all callers updated).
+- unslop as the last edit, once the review's fixes are in.
 - create-draft-pr, stating in the description that no behavior changes.
 
 ## Done when
 
 - The existing tests pass unchanged (plus any characterization tests added), and lint/type checks are green.
 - No public contract changed, or every consumer of a changed signature was updated in the same PR.
+- The unslop skill ran as the last edit, and the checks still pass after it.
 - The final review has no blocking findings and a draft PR is open.
 
 ## Limits
@@ -38,4 +40,4 @@ A refactor that changes behavior is a feature or a bug in disguise, and reviewer
 
 ## Resources
 
-- Skills: plan-expert, tests-first, implement-task, code-review, create-draft-pr, report-problem.
+- Skills: plan-expert, tests-first, implement-task, code-review, unslop, create-draft-pr, report-problem.

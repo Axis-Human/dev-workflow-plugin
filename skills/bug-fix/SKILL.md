@@ -25,7 +25,7 @@ Deliver the smallest change that removes the reported bug, proven by a test that
 - **Reproduce**: look for an existing failing test; if none, write the smallest test that captures the exact broken behavior (the tests-first skill covers conventions) and run it to see it fail. If the project has no test suite, reproduce with a script or manual steps and say so in the PR.
 - **Isolate**: trace the call flow from the entry point to the divergence, reading each file on the path. State the root cause in one sentence before changing anything. If the real fix needs a design change beyond a patch, stop and tell the user instead of widening scope.
 - **Patch**: change only the identified location. The reproducing test must now pass; run the full suite and the build to check for regressions. If the patch introduces a regression, revert it and rethink.
-- **Review and deliver**: run the code-review skill once on the patch, fix blocking findings (minimally), commit with a Conventional Commit (`fix(<scope>): ...`, `Refs: <ticket>`), and open the PR with the create-draft-pr skill, putting the root cause and the reproducing test in the description.
+- **Review and deliver**: run the code-review skill once on the patch, fix blocking findings (minimally), run the unslop skill as the last edit, commit with a Conventional Commit (`fix(<scope>): ...`, `Refs: <ticket>`), and open the PR with the create-draft-pr skill, putting the root cause and the reproducing test in the description.
 
 Common places to look, by symptom:
 - Null reference or wrong data: missing guard on optional values, missing join/include, wrong field mapping, timezone not normalized, a filter excluding expected rows.
@@ -41,6 +41,7 @@ Common places to look, by symptom:
 - The full suite and the build pass, with no previously passing test broken.
 - The diff touches only the broken path.
 - The code-review skill reported no blocking findings.
+- The unslop skill ran as the last edit, and the checks still pass after it.
 - A draft PR is open, stating the root cause, the fix and the reproducing test.
 
 ## Limits
@@ -52,4 +53,4 @@ Common places to look, by symptom:
 
 ## Resources
 
-- Skills: tests-first (writing the reproducing test), code-review, create-draft-pr, wiki-query, report-problem (when a ticket or tool cannot be reached).
+- Skills: tests-first (writing the reproducing test), code-review, unslop, create-draft-pr, wiki-query, report-problem (when a ticket or tool cannot be reached).

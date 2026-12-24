@@ -1,6 +1,6 @@
 # Dev Workflow — Claude Code Plugin
 
-A Claude Code plugin made of skills for software teams. Covers end-to-end task delivery (plan → test → implement → review → PR), bug fixing, accessibility auditing, code review, project initialization, design system documentation, browser end-to-end tests, and feature planning and QA test case design backed by ClickUp.
+A Claude Code plugin made of skills for software teams. Covers end-to-end task delivery (plan → test → implement → review → clean up → PR), bug fixing, accessibility auditing, code review, project initialization, design system documentation, browser end-to-end tests, and feature planning and QA test case design backed by ClickUp.
 
 ---
 
@@ -17,7 +17,7 @@ how. Long detail lives in `skills/<name>/references/` and is read only when need
   (`AGENTS.md`, `WIKI.md`), ticket, branch, then the right skill.
 - **`/quick-task`, `/implement`, `/refactor`, `/bug-fix`** are skills that keep the
   team's command habits. They describe the expected outcome and point to
-  `plan-expert`, `tests-first`, `implement-task`, `code-review` and
+  `plan-expert`, `tests-first`, `implement-task`, `code-review`, `unslop` and
   `create-draft-pr`; they are not fixed pipelines.
 - **`e2e-tests`** replaces the three Playwright agents (planner, generator, healer)
   with one skill: plan scenarios, generate the tests, heal failures.
@@ -62,6 +62,7 @@ Skills are invoked with a `/` command, or picked by the agent on its own from th
 | **report-problem** | Records a silent harness failure (missing file, broken credential, failing MCP tool) for the toolbox team. |
 | **test-case-generation** | Generates a ClickUp Test Plan and Test Cases for one task, using its user story as context. |
 | **tests-first** | Writes failing tests that pin the expected behavior before new behavior or a fix is implemented. |
+| **unslop** | Last edit of every code-producing flow: trims needless comments, redundant tests and wordy docs from the change without altering behavior. |
 | **vertical-slice** | **Developer-only.** Splits one complete ClickUp user story into thin, independently deployable vertical slices. |
 | **wiki-connect** | Clones a wiki that already exists in a remote Git repository so it can be queried and synced. |
 | **wiki-forge** | Converts documents (transcripts, reports, PDFs, notes) into interlinked wiki pages. |
@@ -196,6 +197,9 @@ All skills accept optional arguments. Run without arguments and the skill will a
 
 # Review only files changed against main
 /code-review --base-branch main
+
+# Trim needless comments, redundant tests and wordy docs from the branch
+/unslop
 
 # Audit for WCAG AA compliance (default) or AAA
 /a11y-auditor

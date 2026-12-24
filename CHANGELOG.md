@@ -2,6 +2,16 @@
 
 Versions before 3.0.0 are in the git history.
 
+## 3.3.0
+
+### Added
+
+- `unslop` skill: the last edit of a change, after `code-review` and before the PR. It removes comments that repeat the code or justify a decision, merges or drops redundant tests while keeping every behavior covered, and checks changed docs against the code. It only touches what the branch changed and never alters behavior. Run it alone with `/unslop`.
+
+### Changed
+
+- `quick-task`, `implement`, `implement-task`, `refactor`, `bug-fix` and `e2e-tests` finish with `unslop`; `orchestrate` runs it for changes made without one of those skills.
+
 ## 3.2.0
 
 ### Changed

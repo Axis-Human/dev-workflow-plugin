@@ -19,7 +19,8 @@ The plugin is consumed by end users via `claude plugin install` and runs inside 
 Since 3.0.0 the plugin has one primitive: **skills** (`skills/<name>/SKILL.md`). There are no sub-agents, no fixed JavaScript workflows and no prompt router (`hooks/orchestrate-nudge.js` only adds one line of context to engineering prompts; it routes nothing). The session's own agent picks skills from their `description`, which states when the skill applies; the skill states the goal, why, when it is done, and its hard limits; the model decides how. Long detail lives in `skills/<name>/references/` and is read only when needed.
 
 - `orchestrate` is a short entry point for engineering work: project context (`AGENTS.md`, `WIKI.md`), ticket, branch, then the right skill.
-- `quick-task`, `implement`, `refactor` and `bug-fix` keep the team's `/quick-task`-style commands. They describe the expected outcome and point to `plan-expert`, `tests-first`, `implement-task`, `code-review` and `create-draft-pr`; they are not fixed pipelines.
+- `quick-task`, `implement`, `refactor` and `bug-fix` keep the team's `/quick-task`-style commands. They describe the expected outcome and point to `plan-expert`, `tests-first`, `implement-task`, `code-review`, `unslop` and `create-draft-pr`; they are not fixed pipelines.
+- `unslop` is the last edit of every skill that writes code, after `code-review` and before the PR. A new code-producing skill must call it too.
 - The agent may launch a dynamic workflow (the `Workflow` tool) when the work splits into independent parts. No workflow script is shipped.
 - `report-problem` lets the agent record harness failures (missing file, broken credential, MCP tool failing) in the user's `.claude/toolbox-reports/`.
 
