@@ -20,9 +20,11 @@ Leave a diff that a person can review in one read: every comment, test and docum
 
 ## Scope
 
-The lines this branch added or changed: `git diff $(git merge-base <base> HEAD)`, which includes uncommitted work, plus the untracked files of the task from `git status --short`. Use `--base-branch`, or the branch the PR will target. On the default branch, use only the uncommitted work.
+The lines this branch added or changed: `git diff $(git merge-base <base> HEAD)`, which includes uncommitted work, plus the untracked files of the task from `git status --short`. On the default branch, use only the uncommitted work.
 
-Skip the step when nothing was edited since its last run on this branch, so nested flows do not repeat it.
+For `<base>`, use `--base-branch` or the base the calling flow already chose. Otherwise compare the branches the work could have started from (`main`, `master`, `develop`, `staging`, `release/*`, or the previous branch in a chain; never this branch's own remote copy) and take the one with the fewest commits in `git rev-list --count <candidate>..HEAD`. The closest base keeps other people's commits out of the diff, and with them their comments and tests. If no candidate exists, use only the uncommitted work and say so.
+
+Skip the step when it already ran in this session and nothing was edited since, so nested flows do not repeat it.
 
 ## What to clean
 
@@ -63,7 +65,7 @@ Before removing a test, name the remaining test that covers its behavior. If the
 1. Run the project's lint, type check and affected tests (commands in `AGENTS.md`) to have a baseline, or reuse the results if nothing changed since they last ran.
 2. Read the diff and edit it file by file. A diff that is already clean needs no edits.
 3. Run the same checks again. If one that passed now fails, undo the edit that caused it.
-4. Uncommitted work stays in the task's commit. If the task was already committed, commit the cleanup separately (`chore(<scope>): trim comments, tests and docs`), staging files by name. Called on its own by the user, leave the edits uncommitted.
+4. Uncommitted work stays in the task's commit. If the task was already committed, commit the cleanup separately (`chore(<scope>): trim comments, tests and docs`, with `Refs: <ticket or n/a>`), staging files by name. Called on its own by the user, leave the edits uncommitted.
 5. Report in a few lines: what was removed or merged, which test covers each removed one, and the suggestions left for the author.
 
 ## Done when

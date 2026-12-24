@@ -20,7 +20,7 @@ Since 3.0.0 the plugin has one primitive: **skills** (`skills/<name>/SKILL.md`).
 
 - `orchestrate` is a short entry point for engineering work: project context (`AGENTS.md`, `WIKI.md`), ticket, branch, then the right skill.
 - `quick-task`, `implement`, `refactor` and `bug-fix` keep the team's `/quick-task`-style commands. They describe the expected outcome and point to `plan-expert`, `tests-first`, `implement-task`, `code-review`, `unslop` and `create-draft-pr`; they are not fixed pipelines.
-- `unslop` is the last edit of every skill that writes code, after `code-review` and before the PR. A new code-producing skill must call it too.
+- `unslop` is the last edit of every code-producing flow, after `code-review` and before the PR. A new flow that commits or opens a PR must call it too; the linter warns when a skill with `Edit` does not mention it (wiki skills are exempt).
 - The agent may launch a dynamic workflow (the `Workflow` tool) when the work splits into independent parts. No workflow script is shipped.
 - `report-problem` lets the agent record harness failures (missing file, broken credential, MCP tool failing) in the user's `.claude/toolbox-reports/`.
 

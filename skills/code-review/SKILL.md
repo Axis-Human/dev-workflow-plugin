@@ -103,4 +103,4 @@ When the author asked for a review directly, ask whether to apply the fixes befo
 
 ## Resources
 
-- Skills: a11y-auditor (UI changes), init-project (creates `AGENTS.md`), create-draft-pr (next step after approval), report-problem (when git or the base branch cannot be resolved).
+- Skills: a11y-auditor (UI changes), init-project (creates `AGENTS.md`), unslop (last edit after the review), create-draft-pr (opens the PR after that), report-problem (when git or the base branch cannot be resolved).

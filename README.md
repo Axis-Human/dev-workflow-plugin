@@ -51,13 +51,13 @@ Skills are invoked with a `/` command, or picked by the agent on its own from th
 | **e2e-tests** | Plans scenarios by exploring the live app, generates Playwright tests in a real browser and heals failing ones. |
 | **feature-discovery** | Turns a vague feature idea into a precise, testable specification (and optionally a ClickUp ticket). |
 | **generate-readme** | Generates a project `README.md` in the Axis/TOTS standard format from the codebase. |
-| **implement** | Task already has a plan or spec: straight to tests, code, one final review and a draft PR (`/implement`). |
+| **implement** | Task already has a plan or spec: straight to tests, code, one final review, cleanup and a draft PR (`/implement`). |
 | **implement-task** | Turns a well-scoped task (ticket ID or description) into working code on a branch with a draft PR. |
 | **init-project** | Scans the codebase and generates an `AGENTS.md` with stack, structure and dev commands. Run this first on a new project. |
 | **lessons-learned-check** | Searches the *Lecciones aprendidas* ClickUp list for similar past features and scores them. |
 | **orchestrate** | Entry point for engineering work: project context, ticket, branch, then the right skill. |
 | **plan-expert** | Breaks a ticket or description into ordered, implementation-ready subtasks. |
-| **quick-task** | Well-defined task, no scope ambiguity: plan, tests, implementation, review and draft PR (`/quick-task`). |
+| **quick-task** | Well-defined task, no scope ambiguity: plan, tests, implementation, review, cleanup and draft PR (`/quick-task`). |
 | **refactor** | Improves structure without changing behavior and delivers a reviewed draft PR (`/refactor`). |
 | **report-problem** | Records a silent harness failure (missing file, broken credential, failing MCP tool) for the toolbox team. |
 | **test-case-generation** | Generates a ClickUp Test Plan and Test Cases for one task, using its user story as context. |

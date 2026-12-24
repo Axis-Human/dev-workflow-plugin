@@ -30,13 +30,14 @@ Start engineering work from solid ground: the agent knows the project's rules, i
    - Restructuring with unchanged behavior: refactor.
    - Unclear scope or a vague idea: feature-discovery, or plan-expert once the scope is known.
    - Review of existing changes: code-review. Accessibility check: a11y-auditor. Design system setup: design-system-setup. Wiki questions: wiki-query.
-5. **Last edit**: whatever the route, a change to code, tests or docs ends with the unslop skill before its commit or PR. The skills above that write code already run it; run it here when the change was made without one of them.
+   - Noise cleanup on changes already written: unslop.
+5. **Last edit**: whatever the route, a change to code or tests, or to the docs that describe them, ends with the unslop skill before its commit or PR. The skills above that write code already run it; run it here when the change was made without one of them.
 6. **Older toolbox versions** left a `.claude/workflows/` folder in some projects. Delete it only when it contains exactly `quick-task.js`, `implement.js`, `refactor.js` and `bug-fix.js` and nothing else, and ask the user before deleting.
 
 ## Done when
 
 - Project context was read (or its absence noted), the branch exists for code changes, and the chosen skill ran or the request was answered directly.
-- Any change to code, tests or docs went through unslop before its commit or PR.
+- Any change to code or tests, or to the docs that describe them, went through unslop before its commit or PR.
 
 ## Limits
 
