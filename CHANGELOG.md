@@ -2,6 +2,13 @@
 
 Versions before 3.0.0 are in the git history.
 
+## 3.2.1
+
+### Fixed
+
+- The skill helper scripts (`check-*.mjs` and `slice-baseline.mjs`) now run when the plugin is reached through a symlink, such as a linked plugins folder. Before, they exited 0 with no output, so a plan, spec, ticket or PR body that broke its template looked valid (#36).
+- `vertical-slice` treats a check that prints no `PASS` line as a failure, whatever its exit code.
+
 ## 3.2.0
 
 ### Changed
