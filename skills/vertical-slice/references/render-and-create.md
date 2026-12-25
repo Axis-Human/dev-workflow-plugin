@@ -25,8 +25,9 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/vertical-slice/scripts/check-slice.mjs" \
 SLICE
 ```
 
-`PASS` → continue. `FAIL` → fix every listed difference, re-render and re-check. Never show or create
-a slice that has not passed. If `node` is unavailable, check the structure by hand against the
+`PASS` → continue. `FAIL` → fix every listed difference, re-render and re-check. No `PASS` line, even
+with exit code 0 → the check did not run: treat it as a failure. Never show or create a slice that has
+not passed. If `node` is unavailable, check the structure by hand against the
 template, say so in the report, and do not create anything in ClickUp without the developer's
 explicit go-ahead.
 

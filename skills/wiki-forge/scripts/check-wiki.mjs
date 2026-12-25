@@ -24,7 +24,7 @@
  * Exit codes: 0 pass · 1 differences found · 2 usage.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -156,6 +156,7 @@ export function main(argv) {
 }
 
 // Run only when executed directly, not when imported (e.g. by a test).
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// realpathSync: import.meta.url is already resolved, argv[1] may be a symlink.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   process.exit(main(process.argv.slice(2)));
 }
