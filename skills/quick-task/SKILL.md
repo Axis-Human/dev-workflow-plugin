@@ -23,12 +23,14 @@ Start from the orchestrate skill's setup (project context, ticket, branch) if it
 - tests-first to pin the behavior before the code, when the project has a test suite;
 - implement-task for the code, verification and commits;
 - code-review once, on the finished work, fixing blocking findings;
+- unslop as the last edit, once those fixes are in;
 - create-draft-pr for the pull request.
 
 ## Done when
 
 - A plan exists (or the task was a single step), tests cover the new behavior and pass, and lint/type/test checks are green.
 - The final code-review has no blocking findings.
+- The unslop skill ran as the last edit, and the checks still pass after it.
 - A draft PR is open and its URL reported.
 
 ## Limits
@@ -39,4 +41,4 @@ Start from the orchestrate skill's setup (project context, ticket, branch) if it
 
 ## Resources
 
-- Skills: orchestrate, plan-expert, tests-first, implement-task, code-review, create-draft-pr, report-problem.
+- Skills: orchestrate, plan-expert, tests-first, implement-task, code-review, unslop, create-draft-pr, report-problem.

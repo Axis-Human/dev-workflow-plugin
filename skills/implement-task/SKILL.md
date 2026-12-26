@@ -36,6 +36,7 @@ If a test suite exists and the change adds behavior, use the tests-first skill s
 - Run the commands documented in `AGENTS.md` (lint, type check, tests for the affected files). When a command fails, fix the root cause.
 - If the task turns out much larger than the ticket suggests, stop and tell the user what you found, then ask whether to proceed, split or reduce scope.
 - Run the code-review skill once on the finished work, scoped to the branch diff, and apply its blocking findings. When the change touches UI, also run the a11y-auditor skill and fix WCAG A and AA violations.
+- Run the unslop skill once those fixes are in, as the last edit before the commit and the PR.
 - Stage the task's files by name. Commit with a Conventional Commits message (`<type>(<scope>): <imperative summary>`, bullet body, `Refs: <ticket or n/a>`). If a pre-commit hook rejects the commit, fix what it reports and commit again.
 - Open the PR with the create-draft-pr skill using `--auto`, `--ticket-id` and an explicit `--base`.
 
@@ -44,6 +45,7 @@ If a test suite exists and the change adds behavior, use the tests-first skill s
 - Every acceptance criterion of the task is met, or the gap is listed in the report.
 - Lint, type check and the tests for the affected files pass.
 - The code-review skill reports no blocking errors on the final diff.
+- The unslop skill ran as the last edit, and the checks still pass after it.
 - The work is committed on a feature branch and a draft PR is open against the right base.
 - The report lists what was implemented, each acceptance criterion as met, partial or not met, and follow-ups:
 
@@ -67,4 +69,4 @@ If a test suite exists and the change adds behavior, use the tests-first skill s
 ## Resources
 
 - `references/multi-subtask.md`: branch chain, PR order and report for tickets with subtasks.
-- Skills: plan-expert, tests-first, code-review, a11y-auditor, create-draft-pr, wiki-query, report-problem (when a tool or file the work depends on fails).
+- Skills: plan-expert, tests-first, code-review, a11y-auditor, unslop, create-draft-pr, wiki-query, report-problem (when a tool or file the work depends on fails).

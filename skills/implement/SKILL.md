@@ -21,6 +21,7 @@ The plan is already the agreed scope, so re-planning wastes time and risks drift
 - implement-task executes the plan (for a ticket with subtasks it creates a branch and PR per subtask in order).
 - tests-first pins the behavior before each piece of code, when the project has a test suite.
 - code-review runs once at the end on the finished work; blocking findings get fixed.
+- unslop runs after those fixes, as the last edit on each branch before its PR.
 - create-draft-pr opens each PR.
 
 If the plan turns out unusable (missing acceptance criteria, work in layers the repo lacks), say so and use plan-expert to repair it.
@@ -29,6 +30,7 @@ If the plan turns out unusable (missing acceptance criteria, work in layers the 
 
 - Every planned item is implemented or listed as a gap, with tests and checks green.
 - The final review has no blocking findings.
+- The unslop skill ran as the last edit, and the checks still pass after it.
 - Draft PR(s) are open and the URLs reported.
 
 ## Limits
@@ -38,4 +40,4 @@ If the plan turns out unusable (missing acceptance criteria, work in layers the 
 
 ## Resources
 
-- Skills: implement-task, tests-first, code-review, create-draft-pr, plan-expert, report-problem.
+- Skills: implement-task, tests-first, code-review, unslop, create-draft-pr, plan-expert, report-problem.

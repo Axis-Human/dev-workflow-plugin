@@ -108,7 +108,11 @@ for (const dir of skillDirs) {
   if (!description?.trim()) report('error', file, 0, 'description is empty or missing');
   else if (!/\bwhen\b/i.test(description)) report('warning', file, 0, 'description does not say when to use the skill');
   if (!['low', 'medium', 'high'].includes(effort)) report('error', file, 0, `effort must be low|medium|high, got "${effort ?? ''}"`);
-  checkTools(file, toolList(fm.data['allowed-tools']));
+  const tools = toolList(fm.data['allowed-tools']);
+  checkTools(file, tools);
+  // Wiki skills edit wiki pages, not code.
+  if (exists('skills', 'unslop') && tools.includes('Edit') && !dir.startsWith('wiki-') && !/\bunslop\b/.test(fm.body))
+    report('warning', file, 0, 'has the Edit tool but never mentions the unslop skill, the last edit of every code-producing flow');
   checkRoots(file, text);
   styleWarnings(file, fm.body, fm.bodyStart + 1);
   if (text.split('\n').length > 300 && !fs.existsSync(path.join(root, 'skills', dir, 'references')))

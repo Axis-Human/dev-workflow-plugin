@@ -102,3 +102,13 @@ test('error: tool list names a server that .mcp.json does not declare', () =>
   fails({ 'scripts/mcp-tools.json': JSON.stringify({ srv: ['tool'], gone: ['x'] }) }, /error scripts\/mcp-tools.json .*"gone"/));
 test('error: bundled servers but no tool list', () =>
   fails({ 'scripts/mcp-tools.json': null }, /error scripts\/mcp-tools.json .*missing/));
+test('warning: a skill that edits files does not mention unslop, wiki skills aside', () => {
+  const editor = (name, body = '') => `---\nname: ${name}\ndescription: Use when testing.\neffort: low\nallowed-tools: Read Edit\n---\n${body}`;
+  const { out } = lint({
+    'skills/unslop/SKILL.md': editor('unslop', '# unslop\n'),
+    'skills/forgets/SKILL.md': editor('forgets'),
+    'skills/calls/SKILL.md': editor('calls', 'Run unslop last.\n'),
+    'skills/wiki-pages/SKILL.md': editor('wiki-pages'),
+  });
+  assert.deepEqual(out.match(/skills\/\S+(?= has the Edit tool)/g), ['skills/forgets/SKILL.md']);
+});
