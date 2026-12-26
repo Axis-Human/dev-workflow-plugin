@@ -22,7 +22,13 @@ Leave a diff that a person can review in one read: every comment, test and docum
 
 The lines this branch added or changed: `git diff $(git merge-base <base> HEAD)`, which includes uncommitted work, plus the untracked files of the task from `git status --short`. On the default branch, use only the uncommitted work.
 
-For `<base>`, use `--base-branch` or the base the calling flow already chose. Otherwise compare the branches the work could have started from (`main`, `master`, `develop`, `staging`, `release/*`, or the previous branch in a chain; never this branch's own remote copy) and take the one with the fewest commits in `git rev-list --count <candidate>..HEAD`. The closest base keeps other people's commits out of the diff, and with them their comments and tests. If no candidate exists, use only the uncommitted work and say so.
+To find `<base>`:
+
+1. The candidates are `--base-branch` or the base the calling flow already chose. Without either, they are the branches the work could have started from: `main`, `master`, `develop`, `staging`, `release/*`, or the previous branch in a chain.
+2. Consider each candidate both local and remote-tracking (`main` and `origin/main`), since the local copy may be behind. Leave out this branch and its own remote copy.
+3. Take the one with the fewest commits in `git rev-list --count <candidate>..HEAD`. The closest base keeps other people's commits out of the diff, and with them their comments and tests.
+
+If no candidate exists, use only the uncommitted work and say so.
 
 Skip the step when it already ran in this session and nothing was edited since, so nested flows do not repeat it.
 

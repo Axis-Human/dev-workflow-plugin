@@ -110,5 +110,5 @@ test('warning: a skill that edits files does not mention unslop, wiki skills asi
     'skills/calls/SKILL.md': editor('calls', 'Run unslop last.\n'),
     'skills/wiki-pages/SKILL.md': editor('wiki-pages'),
   });
-  assert.deepEqual(out.match(/skills\/\S+(?= can edit files)/g), ['skills/forgets/SKILL.md']);
+  assert.deepEqual(out.match(/skills\/\S+(?= has the Edit tool)/g), ['skills/forgets/SKILL.md']);
 });

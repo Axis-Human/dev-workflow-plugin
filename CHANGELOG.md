@@ -7,7 +7,7 @@ Versions before 3.0.0 are in the git history.
 ### Added
 
 - `unslop` skill: the last edit of a change, after `code-review` and before the PR. It removes comments that repeat the code or justify a decision, merges or drops redundant tests while keeping every behavior covered, and checks changed docs against the code. It only touches what the branch changed and never alters behavior. Run it alone with `/unslop`.
-- The linter warns when a skill that can edit files does not mention `unslop`. Wiki skills are exempt.
+- The linter warns when a skill with the `Edit` tool does not mention `unslop`. Wiki skills are exempt.
 
 ### Changed
 

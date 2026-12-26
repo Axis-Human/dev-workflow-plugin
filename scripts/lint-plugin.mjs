@@ -112,7 +112,7 @@ for (const dir of skillDirs) {
   checkTools(file, tools);
   // Wiki skills edit wiki pages, not code.
   if (exists('skills', 'unslop') && tools.includes('Edit') && !dir.startsWith('wiki-') && !/\bunslop\b/.test(fm.body))
-    report('warning', file, 0, 'can edit files but never mentions the unslop skill, the last edit of every code-producing flow');
+    report('warning', file, 0, 'has the Edit tool but never mentions the unslop skill, the last edit of every code-producing flow');
   checkRoots(file, text);
   styleWarnings(file, fm.body, fm.bodyStart + 1);
   if (text.split('\n').length > 300 && !fs.existsSync(path.join(root, 'skills', dir, 'references')))
