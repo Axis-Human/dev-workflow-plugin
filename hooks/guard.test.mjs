@@ -31,7 +31,7 @@ const decides = (input, decision) => {
   assert.ok(out.permissionDecisionReason.length > 0);
 };
 const blocks = (input) => decides(input, 'deny');
-// A merge is not denied: it goes to the user, who may approve it.
+// Main and merges are not denied: they go to the user, who may approve them.
 const asks = (input) => decides(input, 'ask');
 const passes = (input) => {
   const r = run(input);
@@ -40,11 +40,11 @@ const passes = (input) => {
 };
 
 test('guard 1: push/commit to main', () => {
-  blocks(bash('git push origin main', onFeature));
-  blocks(bash('git push origin HEAD:refs/heads/master', onFeature));
-  blocks(bash('git push', onMain));
-  blocks(bash('git commit -m x', onMain));
-  blocks(bash('npm test && git push origin main', onFeature));
+  asks(bash('git push origin main', onFeature));
+  asks(bash('git push origin HEAD:refs/heads/master', onFeature));
+  asks(bash('git push', onMain));
+  asks(bash('git commit -m x', onMain));
+  asks(bash('npm test && git push origin main', onFeature));
   passes(bash('git push', onFeature));
   passes(bash('git push -u origin feat/x', onMain));
   passes(bash('git commit -m x', onFeature));
@@ -101,15 +101,21 @@ test('invalid JSON allows with a stderr line', () => {
 });
 
 test('wrappers, copies and a switch earlier in the command do not slip through', () => {
-  blocks(bash('sudo git push origin main', onFeature));
-  blocks(bash('env FOO=1 git push origin main', onFeature));
-  blocks(bash('FOO=1 nohup git push origin main', onFeature));
+  asks(bash('sudo git push origin main', onFeature));
+  asks(bash('env FOO=1 git push origin main', onFeature));
+  asks(bash('FOO=1 nohup git push origin main', onFeature));
   blocks(bash('cp /tmp/x .env', tmp));
   blocks(bash('mv -f secrets.txt ~/.npmrc', tmp));
   blocks(bash('install -m 600 key id_rsa', tmp));
-  blocks(bash('git switch main && git commit -m x', onFeature));
-  blocks(bash('git checkout master; git push', onFeature));
+  asks(bash('git switch main && git commit -m x', onFeature));
+  asks(bash('git checkout master; git push', onFeature));
   passes(bash('cp .env.example .env.sample', tmp));
   passes(bash('git switch -c feat/y && git commit -m x', onFeature));
   passes(bash('git checkout main -- file.txt && git commit -m x', onFeature));
+});
+
+test('a denied action is not hidden behind an approvable one in the same command', () => {
+  blocks(bash('git push origin main && rm -rf ~/foo', onFeature));
+  blocks(bash('gh pr merge 12 && echo KEY=1 >> .env', tmp));
+  blocks(bash('git push origin main > .env', onFeature));
 });

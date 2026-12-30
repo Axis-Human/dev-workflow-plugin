@@ -2,6 +2,16 @@
 
 Versions before 3.0.0 are in the git history.
 
+## 3.3.0
+
+### Changed
+
+- The `PreToolUse` guard no longer denies commits or pushes to `main`/`master` outright: they now return `ask`, so they run once you approve that call and still stop in a session with nobody to approve it. This includes force pushes. Secrets and `rm -r` outside the project stay denied.
+
+### Fixed
+
+- A command that holds both an approvable action and a denied one is now denied. The guard used to stop at the first match, so approving the first would have run the rest.
+
 ## 3.2.0
 
 ### Changed
