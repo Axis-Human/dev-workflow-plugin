@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PreToolUse guard. Stops a few irreversible or human-owned actions and always
 // says why, so the agent can explain it or pick another route.
-//   1. push/commit straight to main/master      (deny)
+//   1. push/commit straight to main/master      (ask: the user may approve it)
 //   2. writes to secrets (.env, keys, credential files)  (deny)
 //   3. rm -r outside the project                (deny)
 //   4. merging PRs                              (ask: the user may approve it)
@@ -20,9 +20,9 @@ const isSecret = (p) => {
 
 // Each rule carries the decision the hook returns and the reason the agent reads.
 // `deny` is final; `ask` puts the call to the user, who approves it or not — so a
-// merge the user has okayed goes through, and an unattended session merges nothing.
+// push or merge the user has okayed goes through, and an unattended session does neither.
 const R = {
-  main: { decision: 'deny', reason: 'Changes reach the default branch (main/master) only through a reviewed pull request. Work on a feature branch and open a PR instead.' },
+  main: { decision: 'ask', reason: 'Committing or pushing straight to the default branch (main/master) skips pull request review, so it needs the user\'s OK on this call. If they did not ask for it, or are not there to approve it, work on a feature branch and open a PR.' },
   secret: { decision: 'deny', reason: 'Secrets (.env files, private keys, credentials) are managed by people, never written by the agent. Ask the user to change them.' },
   rm: { decision: 'deny', reason: 'Deleting outside the project can destroy work that is not under version control here. Delete only paths inside the project.' },
   merge: { decision: 'ask', reason: 'Merging a pull request is the user\'s call: it needs their OK on this call. If they are not there to give it, leave the PR open and ask them to merge it.' },
@@ -91,26 +91,34 @@ function switchedTo(t) {
   return rest.find((a) => !a.startsWith('-'));
 }
 
+// Every segment is checked: one approval covers the whole command, so a `deny`
+// anywhere in it wins over an earlier `ask`.
 function checkBash(cmd, cwd) {
   let branch;
+  let ask = null;
   for (const seg of segments(cmd)) {
     const t = unwrap(tokens(seg));
-    if (t[0] === 'git') { const r = checkGit(t, cwd, branch); if (r) return r; }
+    const found = [];
+    if (t[0] === 'git') found.push(checkGit(t, cwd, branch));
     const to = switchedTo(t);
     if (to !== undefined) branch = to;
     if (COPIES.has(t[0])) {
       const dest = t.slice(1).filter((a) => !a.startsWith('-')).pop();
-      if (dest && isSecret(dest)) return R.secret;
+      if (dest && isSecret(dest)) found.push(R.secret);
     }
-    if (t[0] === 'rm') { const r = checkRm(t, cwd); if (r) return r; }
-    if (t[0] === 'gh' && t[1] === 'pr' && t[2] === 'merge') return R.merge;
+    if (t[0] === 'rm') found.push(checkRm(t, cwd));
+    if (t[0] === 'gh' && t[1] === 'pr' && t[2] === 'merge') found.push(R.merge);
     // The same merge through the REST API: PUT on .../pulls/<n>/merge (a GET only asks whether it is merged).
     if (t[0] === 'gh' && t[1] === 'api' && t.some((x) => /pulls\/\d+\/merge(\/|\?|$)/.test(x))
-      && t.some((x, i) => /^(-XPUT|--method=PUT)$/i.test(x) || (/^(-X|--method)$/.test(x) && /^put$/i.test(t[i + 1] || '')))) return R.merge;
+      && t.some((x, i) => /^(-XPUT|--method=PUT)$/i.test(x) || (/^(-X|--method)$/.test(x) && /^put$/i.test(t[i + 1] || '')))) found.push(R.merge);
     // redirections and tee into secret files (`>`, `>>`, `tee [-a] file`)
-    for (const m of seg.matchAll(/(?:>>?|\btee(?:\s+-a)?)\s*(\S+)/g)) if (isSecret(m[1])) return R.secret;
+    for (const m of seg.matchAll(/(?:>>?|\btee(?:\s+-a)?)\s*(\S+)/g)) if (isSecret(m[1])) found.push(R.secret);
+    for (const r of found) {
+      if (r?.decision === 'deny') return r;
+      ask ??= r;
+    }
   }
-  return null;
+  return ask;
 }
 
 function decide(input) {
